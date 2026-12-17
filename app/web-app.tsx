@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import Ionicons from "@/components/finance-icon";
 import { FeedbackProvider } from "@/components/feedback";
-import { usePalette } from "@/components/finance-ui";
+import { usePalette, useThemeExtras } from "@/components/finance-ui";
 import { QuickEntrySheet } from "@/components/quick-entry-sheet";
 import HomeScreen from "@/app/(tabs)/index";
 import LedgerScreen from "@/app/(tabs)/ledger";
@@ -39,7 +39,8 @@ function AppShell() {
   const { pathname } = useRouterLocation();
   const router = useRouter();
   const { storageWarning, addEntry, updateEntry } = useFinance();
-  const styles = useMemo(() => createStyles(palette), [palette]);
+  const extras = useThemeExtras();
+  const styles = useMemo(() => createStyles(palette, extras.tabBar), [palette, extras.tabBar]);
   const [sheetVisible, setSheetVisible] = useState(false);
   const [editingEntry, setEditingEntry] = useState<FinanceEntry | null>(null);
 
@@ -110,7 +111,7 @@ function AppShell() {
   );
 }
 
-function createStyles(palette: ReturnType<typeof usePalette>) {
+function createStyles(palette: ReturnType<typeof usePalette>, tabBarColor: string) {
   return StyleSheet.create({
     app: { flex: 1, minHeight: "100dvh" as unknown as number, backgroundColor: palette.paper },
     page: { flex: 1, minHeight: 0, paddingBottom: 84 },
@@ -128,7 +129,7 @@ function createStyles(palette: ReturnType<typeof usePalette>) {
       paddingTop: 6,
       paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 6px)" as unknown as number,
       paddingHorizontal: 8,
-      backgroundColor: "rgba(252,250,246,0.94)",
+      backgroundColor: tabBarColor,
       backdropFilter: "blur(12px)",
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: palette.border,
@@ -138,7 +139,7 @@ function createStyles(palette: ReturnType<typeof usePalette>) {
     tabLabelSelected: { fontWeight: "600" },
     tabPressed: { opacity: 0.6 },
     centerSlot: { flex: 1, alignItems: "center", justifyContent: "center" },
-    addButton: { width: 52, height: 52, borderRadius: 26, backgroundColor: palette.primary, alignItems: "center", justifyContent: "center", marginTop: -18, boxShadow: "0 6px 16px rgba(92,67,49,0.28)" } as any,
+    addButton: { width: 52, height: 52, borderRadius: 26, backgroundColor: palette.primary, alignItems: "center", justifyContent: "center", marginTop: -18, boxShadow: "0 6px 16px rgba(0,0,0,0.25)" } as any,
     addPressed: { transform: [{ scale: 0.94 }], opacity: 0.9 },
   });
 }

@@ -1,29 +1,47 @@
-import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { View } from "react-native";
 
 import { SchemeColors } from "@/constants/theme";
 
-type ThemeContextValue = { colorScheme: "dark" };
+export type AppColorScheme = "light" | "dark";
+type ThemeContextValue = { colorScheme: AppColorScheme; setColorScheme: (scheme: AppColorScheme) => void; toggleColorScheme: () => void };
 const ThemeContext = createContext<ThemeContextValue | null>(null);
+const STORAGE_KEY = "jizhang.color-scheme.v1";
+
+function readStoredScheme(): AppColorScheme {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY) === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+}
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const colorScheme = "dark" as const;
+  const [colorScheme, setScheme] = useState<AppColorScheme>(readStoredScheme);
 
   useEffect(() => {
-    const colors = SchemeColors.dark;
+    const colors = SchemeColors[colorScheme];
     const root = document.documentElement;
-    root.dataset.theme = "dark";
-    root.classList.add("dark");
+    root.dataset.theme = colorScheme;
+    root.classList.toggle("dark", colorScheme === "dark");
+    root.style.colorScheme = colorScheme;
     Object.entries(colors).forEach(([token, value]) => root.style.setProperty(`--color-${token}`, value));
     document.body.style.backgroundColor = colors.background;
     document.body.style.color = colors.foreground;
+    root.style.backgroundColor = colors.background;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", colors.background);
-  }, []);
+  }, [colorScheme]);
 
-  const value = useMemo(() => ({ colorScheme }), []);
+  const setColorScheme = useCallback((scheme: AppColorScheme) => {
+    setScheme(scheme);
+    try { window.localStorage.setItem(STORAGE_KEY, scheme); } catch { /* 無法保存時仍可切換 */ }
+  }, []);
+  const toggleColorScheme = useCallback(() => setColorScheme(colorScheme === "dark" ? "light" : "dark"), [colorScheme, setColorScheme]);
+
+  const value = useMemo(() => ({ colorScheme, setColorScheme, toggleColorScheme }), [colorScheme, setColorScheme, toggleColorScheme]);
   return (
     <ThemeContext.Provider value={value}>
-      <View style={{ flex: 1, backgroundColor: SchemeColors.dark.background }}>{children}</View>
+      <View style={{ flex: 1, backgroundColor: SchemeColors[colorScheme].background }}>{children}</View>
     </ThemeContext.Provider>
   );
 }

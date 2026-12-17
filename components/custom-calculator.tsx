@@ -153,7 +153,7 @@ export function CustomCalculator({ initialValue = "", allowNegative, onCancel, o
         onPress={() => result !== null && onConfirm(String(result))}
         style={({ pressed }) => [styles.confirmButton, !canConfirm && styles.confirmDisabled, pressed && canConfirm && styles.confirmPressed]}
       >
-        <Text style={[styles.confirmText, isDark && !canConfirm && styles.confirmDisabledText]}>{canConfirm ? `確定 ${money(result as number)}` : "請輸入金額"}</Text>
+        <Text style={[styles.confirmText, !canConfirm && styles.confirmDisabledText]}>{canConfirm ? `確定 ${money(result as number)}` : "請輸入金額"}</Text>
       </Pressable>
       {allowNegative ? <Text style={styles.negativeHint}>虧損可按 +/− 輸入負數。</Text> : null}
     </View>
@@ -185,7 +185,7 @@ function createStyles(palette: FinancePalette, _isDark: boolean) {
     confirmDisabled: { backgroundColor: palette.neutralBorder },
     confirmPressed: { opacity: 0.8 },
     confirmText: { color: palette.primaryText, fontSize: 16, fontWeight: "600" },
-    confirmDisabledText: { color: palette.primaryText },
+    confirmDisabledText: { color: palette.muted },
     negativeHint: { color: palette.muted, fontSize: 12, textAlign: "center" },
     pressed: { opacity: 0.6 },
   });

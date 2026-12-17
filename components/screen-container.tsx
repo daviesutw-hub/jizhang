@@ -1,7 +1,7 @@
 import { View, type ViewProps } from "react-native";
 import type { ViewStyle } from "react-native";
 
-import { SchemeColors } from "@/constants/theme";
+import { usePalette } from "@/components/finance-ui";
 
 export type SafeAreaEdge = "top" | "right" | "bottom" | "left";
 
@@ -15,6 +15,7 @@ export function ScreenContainer({
   style,
   ...props
 }: ScreenContainerProps) {
+  const palette = usePalette();
   const safeArea: ViewStyle = {
     paddingTop: edges.includes("top") ? ("env(safe-area-inset-top, 0px)" as unknown as number) : 0,
     paddingRight: edges.includes("right") ? ("env(safe-area-inset-right, 0px)" as unknown as number) : 0,
@@ -26,7 +27,7 @@ export function ScreenContainer({
     <View
       {...props}
       style={[
-        { flex: 1, backgroundColor: SchemeColors.dark.background },
+        { flex: 1, backgroundColor: palette.background },
         safeArea,
         style,
       ]}

@@ -220,7 +220,7 @@ export function QuickEntrySheet({ visible, onClose, onSave, entry }: QuickEntryS
                 ) : null}
 
                 <Pressable onPress={save} style={({ pressed }) => [styles.saveButton, !canSave && styles.saveDisabled, pressed && canSave && styles.pressed]}>
-                  <Text style={styles.saveText}>{isEditing ? "儲存變更" : existingMonthlyStockProfit ? "更新本月股票損益" : "儲存"}</Text>
+                  <Text style={[styles.saveText, !canSave && { color: palette.muted }]}>{isEditing ? "儲存變更" : existingMonthlyStockProfit ? "更新本月股票損益" : "儲存"}</Text>
                 </Pressable>
 
                 {isEditing ? (

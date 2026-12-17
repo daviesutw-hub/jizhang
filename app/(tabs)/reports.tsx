@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import Ionicons from "@/components/finance-icon";
-import { Card, Metric, PageTitle, SectionTitle, Segmented, fonts, formatMoney, tabularNums, usePalette, type FinancePalette } from "@/components/finance-ui";
+import { Card, Metric, PageTitle, SectionTitle, Segmented, fonts, formatMoney, tabularNums, usePalette, useThemeExtras, type FinancePalette } from "@/components/finance-ui";
 import { ScreenContainer } from "@/components/screen-container";
 import { monthKey, monthLabel, shortMonthLabel } from "@/lib/finance-data";
 import { useFinance } from "@/lib/finance-store";
@@ -22,7 +22,7 @@ export default function ReportsScreen() {
   const [categoryView, setCategoryView] = useState<CategoryView>("expense");
   const [breakdownMonth, setBreakdownMonth] = useState(activeMonth);
   const incomeColor = palette.teal;
-  const expenseColor = "#C2A88C";
+  const expenseColor = useThemeExtras().chartExpense;
   const highest = Math.max(1, ...monthlySeries.flatMap((item) => [Math.abs(item.income), Math.abs(item.expense)]));
 
   const categoryRows = useMemo(() => {

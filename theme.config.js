@@ -1,5 +1,5 @@
 /**
- * 奶油米白 × 深咖啡。淺色與深色鍵目前使用同一組色票（深色模式之後再做）。
+ * 淺色：奶油米白 × 深咖啡。深色：深焙咖啡底 × 奶茶色強調。
  * @type {const}
  */
 const cream = {
@@ -45,6 +45,49 @@ const cream = {
   insetDark: "#E2D8C8",
 };
 
-const themeColors = Object.fromEntries(Object.entries(cream).map(([key, value]) => [key, { light: value, dark: value }]));
+const espresso = {
+  primary: "#D8C2A4",
+  primaryText: "#1C1814",
+  primaryMuted: "#6E6255",
+  background: "#1C1814",
+  surface: "#26211C",
+  surfaceAlt: "#2F2923",
+  foreground: "#EEE6DA",
+  ink: "#EEE6DA",
+  inkSoft: "#C2B6A7",
+  paper: "#1C1814",
+  card: "#26211C",
+  muted: "#968979",
+  border: "#3A332C",
+  line: "#332D27",
+  gold: "#D8C2A4",
+  goldSoft: "#3A3129",
+  goldSurface: "#2F2923",
+  goldBorder: "#4C4136",
+  goldText: "#D8C2A4",
+  success: "#A3B897",
+  teal: "#A3B897",
+  greenSoft: "#2A3027",
+  rose: "#DE9282",
+  roseSoft: "#3B2723",
+  warning: "#D8B984",
+  warningSurface: "#3A3020",
+  warningText: "#DCC18F",
+  error: "#DE9282",
+  errorSurface: "#3B2723",
+  errorText: "#E6A193",
+  input: "#26211C",
+  inputBorder: "#3A332C",
+  neutralSurface: "#2F2923",
+  neutralBorder: "#463D34",
+  chartTrack: "#342E27",
+  resultSurface: "#26211C",
+  resultBorder: "#3A332C",
+  resultRule: "#332D27",
+  insetLight: "#2F2923",
+  insetDark: "#141110",
+};
+
+const themeColors = Object.fromEntries(Object.keys(cream).map((key) => [key, { light: cream[key], dark: espresso[key] }]));
 
 export default { themeColors };

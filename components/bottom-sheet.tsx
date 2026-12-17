@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 
-import { usePalette } from "@/components/finance-ui";
+import { usePalette, useThemeExtras } from "@/components/finance-ui";
 
 type BottomSheetProps = {
   visible: boolean;
@@ -21,6 +21,7 @@ const CLOSE_DISTANCE = 110;
  */
 export function BottomSheet({ visible, onClose, children, height, contentKey }: BottomSheetProps) {
   const palette = usePalette();
+  const { backdrop } = useThemeExtras();
   const sheetRef = useRef<any>(null);
   const drag = useRef<{ startY: number; startTime: number; active: boolean } | null>(null);
   const [offset, setOffset] = useState(0);
@@ -46,7 +47,7 @@ export function BottomSheet({ visible, onClose, children, height, contentKey }: 
   }, [visible]);
 
   const styles = useMemo(() => StyleSheet.create({
-    backdrop: { flex: 1, backgroundColor: "rgba(44,36,30,0.32)", justifyContent: "flex-end" },
+    backdrop: { flex: 1, backgroundColor: backdrop, justifyContent: "flex-end" },
     sheet: {
       width: "100%",
       maxWidth: 520,
@@ -61,7 +62,7 @@ export function BottomSheet({ visible, onClose, children, height, contentKey }: 
     },
     handleZone: { alignItems: "center", paddingTop: 8, paddingBottom: 6 },
     handle: { width: 40, height: 5, borderRadius: 5, backgroundColor: palette.neutralBorder },
-  }), [palette]);
+  }), [palette, backdrop]);
 
   const sheetTop = () => {
     const node = sheetRef.current as unknown as HTMLElement | null;

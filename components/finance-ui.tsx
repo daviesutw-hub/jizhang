@@ -6,8 +6,21 @@ import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } fro
 import { formatMoney } from "@/lib/finance-data";
 import { useColors } from "@/hooks/use-colors";
 import type { ThemeColorPalette } from "@/constants/theme";
+import { useThemeContext } from "@/lib/theme-provider";
 
-export const usePalette = () => useColors("light");
+export const usePalette = () => useColors(useThemeContext().colorScheme);
+
+/** 色票以外、需依深淺色切換的顏色。 */
+export function useThemeExtras() {
+  const isDark = useThemeContext().colorScheme === "dark";
+  return {
+    isDark,
+    backdrop: isDark ? "rgba(0,0,0,0.6)" : "rgba(44,36,30,0.32)",
+    tabBar: isDark ? "rgba(38,33,28,0.94)" : "rgba(252,250,246,0.94)",
+    chartExpense: isDark ? "#8C7862" : "#C2A88C",
+    shadow: isDark ? "rgba(0,0,0,0.45)" : "rgba(60,40,20,0.10)",
+  };
+}
 export type FinancePalette = ThemeColorPalette;
 
 /** 標題與數字使用襯線字；內文使用系統字（iPhone 為蘋方）。 */
@@ -108,7 +121,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
             onPress={() => onChange(option.key)}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            style={{ flex: 1, minHeight: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: selected ? palette.card : "transparent", boxShadow: selected ? "0 1px 2px rgba(60,40,20,0.10)" : undefined } as ViewStyle}
+            style={{ flex: 1, minHeight: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: selected ? palette.card : "transparent", boxShadow: selected ? "0 1px 2px rgba(0,0,0,0.12)" : undefined } as ViewStyle}
           >
             <Text style={{ fontSize: 14, color: selected ? palette.ink : palette.muted, fontWeight: selected ? "600" : "400" }}>{option.label}</Text>
           </Pressable>

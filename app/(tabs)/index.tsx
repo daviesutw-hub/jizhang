@@ -4,7 +4,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { EntryRow } from "@/components/entry-row";
 import { Card, Divider, Metric, SectionTitle, fonts, formatMoney, tabularNums, type FinancePalette, usePalette } from "@/components/finance-ui";
 import { ScreenContainer } from "@/components/screen-container";
+import Ionicons from "@/components/finance-icon";
 import { useOpenEntrySheet } from "@/lib/entry-sheet";
+import { useThemeContext } from "@/lib/theme-provider";
 import { dateLabel } from "@/lib/finance-data";
 import { useFinance } from "@/lib/finance-store";
 import { useRouter } from "@/lib/web-router";
@@ -17,6 +19,8 @@ export default function HomeScreen() {
   const router = useRouter();
   const openEntry = useOpenEntrySheet();
   const { activeEntries, summary, isLoaded } = useFinance();
+  const { colorScheme, toggleColorScheme } = useThemeContext();
+  const isDark = colorScheme === "dark";
   const recentEntries = useMemo(() => activeEntries.slice(0, 5), [activeEntries]);
   const today = new Date();
   const todayLabel = `${today.getMonth() + 1} 月 ${today.getDate()} 日 星期${weekdays[today.getDay()]}`;
@@ -25,7 +29,18 @@ export default function HomeScreen() {
   return (
     <ScreenContainer>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <Text style={styles.date}>{todayLabel}</Text>
+        <View style={styles.topRow}>
+          <Text style={styles.date}>{todayLabel}</Text>
+          <Pressable
+            onPress={toggleColorScheme}
+            accessibilityRole="button"
+            accessibilityLabel={isDark ? "切換成淺色" : "切換成深色"}
+            hitSlop={8}
+            style={({ pressed }) => [styles.themeButton, pressed && { opacity: 0.6 }]}
+          >
+            <Ionicons name={isDark ? "sun" : "moon"} size={18} color={palette.inkSoft} />
+          </Pressable>
+        </View>
 
         <View style={styles.hero}>
           <Text style={styles.heroLabel}>本月可動用</Text>
@@ -70,8 +85,10 @@ export default function HomeScreen() {
 function createStyles(palette: FinancePalette) {
   return StyleSheet.create({
     content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 32, gap: 28, maxWidth: 560, width: "100%", alignSelf: "center" },
+    topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
     date: { color: palette.muted, fontSize: 14 },
-    hero: { marginTop: -12 },
+    themeButton: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.border },
+    hero: { marginTop: -18 },
     heroLabel: { color: palette.inkSoft, fontSize: 15, marginTop: 14, marginBottom: 6 },
     heroValue: { color: palette.ink, fontFamily: fonts.serif, fontSize: 44, fontWeight: "600", letterSpacing: 0.3 },
     heroNote: { color: palette.muted, fontSize: 13, marginTop: 6 },

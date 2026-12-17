@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { fonts, usePalette } from "@/components/finance-ui";
+import { fonts, usePalette, useThemeExtras } from "@/components/finance-ui";
 
 type ConfirmOptions = { title: string; message?: string; confirmLabel?: string; destructive?: boolean };
 type FeedbackValue = {
@@ -14,6 +14,7 @@ const FeedbackContext = createContext<FeedbackValue | null>(null);
 /** 取代瀏覽器原生 confirm／alert：自訂確認視窗與底部「已儲存」提示。 */
 export function FeedbackProvider({ children }: { children: ReactNode }) {
   const palette = usePalette();
+  const { backdrop } = useThemeExtras();
   const [toastMessage, setToastMessage] = useState("");
   const [toastKey, setToastKey] = useState(0);
   const [pending, setPending] = useState<(ConfirmOptions & { resolve: (value: boolean) => void }) | null>(null);
@@ -45,9 +46,9 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => ({ toast, confirm }), [toast, confirm]);
   const styles = useMemo(() => StyleSheet.create({
     toastWrap: { position: "fixed" as any, left: 0, right: 0, bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)" as unknown as number, alignItems: "center", zIndex: 50, pointerEvents: "none" as any },
-    toast: { backgroundColor: palette.ink, borderRadius: 99, paddingHorizontal: 18, paddingVertical: 10, boxShadow: "0 6px 20px rgba(44,36,30,0.18)" } as any,
+    toast: { backgroundColor: palette.ink, borderRadius: 99, paddingHorizontal: 18, paddingVertical: 10, boxShadow: "0 6px 20px rgba(0,0,0,0.2)" } as any,
     toastText: { color: palette.primaryText, fontSize: 14 },
-    backdrop: { flex: 1, backgroundColor: "rgba(44,36,30,0.32)", alignItems: "center", justifyContent: "center", padding: 32 },
+    backdrop: { flex: 1, backgroundColor: backdrop, alignItems: "center", justifyContent: "center", padding: 32 },
     dialog: { width: "100%", maxWidth: 320, backgroundColor: palette.card, borderRadius: 20, paddingTop: 24, overflow: "hidden" },
     title: { color: palette.ink, fontFamily: fonts.serif, fontSize: 18, fontWeight: "600", textAlign: "center", paddingHorizontal: 20 },
     message: { color: palette.inkSoft, fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 8, paddingHorizontal: 20 },
@@ -56,7 +57,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     actionDivider: { width: StyleSheet.hairlineWidth, backgroundColor: palette.border },
     cancelText: { color: palette.inkSoft, fontSize: 16 },
     confirmText: { fontSize: 16, fontWeight: "600" },
-  }), [palette]);
+  }), [palette, backdrop]);
 
   return (
     <FeedbackContext.Provider value={value}>
