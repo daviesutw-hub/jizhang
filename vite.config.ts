@@ -14,6 +14,7 @@ export default defineConfig(({ mode }) => {
   };
 
   return {
+    base: env.BASE_PATH || "/",
     plugins: [react()],
     resolve: {
       alias: {

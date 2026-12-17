@@ -10,10 +10,21 @@ type RouterContextValue = LocationState & {
 
 const RouterContext = createContext<RouterContextValue | null>(null);
 
+/** 網站可能放在子路徑（例如 GitHub Pages 的 /jizhang/），路由一律以去掉子路徑後的位置判斷。 */
+const BASE = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+function stripBase(pathname: string) {
+  if (BASE && pathname.startsWith(BASE)) return pathname.slice(BASE.length) || "/";
+  return pathname;
+}
+function withBase(pathname: string) {
+  return `${BASE}${pathname.startsWith("/") ? pathname : `/${pathname}`}`;
+}
+
 function readLocation(): LocationState {
   const url = new URL(window.location.href);
+  const pathname = stripBase(url.pathname);
   return {
-    pathname: url.pathname === "/(tabs)" ? "/" : url.pathname,
+    pathname: pathname === "/(tabs)" || pathname === "/index.html" ? "/" : pathname,
     params: Object.fromEntries(url.searchParams.entries()),
   };
 }
@@ -21,7 +32,7 @@ function readLocation(): LocationState {
 function targetUrl(target: RouteTarget): URL {
   const value = typeof target === "string" ? target : target.pathname;
   const normalized = value === "/(tabs)" || value === "(tabs)" ? "/" : value;
-  const url = new URL(normalized, window.location.origin);
+  const url = new URL(withBase(normalized), window.location.origin);
   if (typeof target !== "string") {
     Object.entries(target.params ?? {}).forEach(([key, value]) => {
       if (value == null || value === "") url.searchParams.delete(key);
