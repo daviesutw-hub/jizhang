@@ -65,7 +65,7 @@ export default function OAuthCallback() {
         ) : (
           <>
             <ActivityIndicator size="large" color={palette.gold} />
-            <Text style={[styles.message, { color: palette.inkSoft }]}>{finished ? "登入成功，正在返回有序記帳…" : "正在完成登入…"}</Text>
+            <Text style={[styles.message, { color: palette.inkSoft }]}>{finished ? "登入成功，正在返回…" : "正在完成登入…"}</Text>
           </>
         )}
       </View>

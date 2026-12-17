@@ -124,7 +124,6 @@ export function CsvImportSheet({ visible, entries, onClose, onImport }: Props) {
           <View style={[styles.handle, { backgroundColor: palette.neutralBorder }]} />
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.kicker, { color: palette.gold }]}>LOCAL CSV IMPORT</Text>
               <Text style={[styles.title, { color: palette.ink }]}>匯入 CSV</Text>
             </View>
             <Pressable onPress={close} style={[styles.close, { backgroundColor: palette.neutralSurface }]} accessibilityLabel="關閉">
@@ -132,7 +131,7 @@ export function CsvImportSheet({ visible, entries, onClose, onImport }: Props) {
             </Pressable>
           </View>
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-            <Text style={[styles.description, { color: palette.inkSoft }]}>選擇有序記帳 CSV（日期、類型、分類、帳目名稱、金額、備註）。資料只在此裝置處理，匯入不會覆蓋帳本；完全相同的帳目會跳過。同月已有投資損益時，只更新原紀錄金額。</Text>
+            <Text style={[styles.description, { color: palette.inkSoft }]}>選擇舊版匯出的 CSV（日期、類型、分類、帳目名稱、金額、備註）。資料只在此裝置處理，匯入不會覆蓋帳本；完全相同的帳目會跳過。同月已有投資損益時，只更新原紀錄金額。</Text>
             <Pressable onPress={chooseFile} disabled={busy} style={[styles.chooseButton, { backgroundColor: palette.goldSurface, borderColor: palette.goldBorder }]}>
               {busy ? <ActivityIndicator color={palette.ink} /> : <Ionicons name="document-attach-outline" size={18} color={palette.ink} />}
               <Text style={[styles.chooseText, { color: palette.ink }]}>{preview ? "重新選擇 CSV" : "選擇 CSV 檔案"}</Text>
@@ -157,24 +156,24 @@ export function CsvImportSheet({ visible, entries, onClose, onImport }: Props) {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.58)", justifyContent: "flex-end" },
-  sheet: { maxHeight: "88%", borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingBottom: 24 },
-  handle: { alignSelf: "center", width: 38, height: 4, borderRadius: 4, marginTop: 10, marginBottom: 14 },
-  header: { flexDirection: "row", alignItems: "center", marginBottom: 10 },
-  kicker: { fontSize: 9, fontWeight: "900", letterSpacing: 1.2, marginBottom: 4 },
-  title: { fontSize: 20, fontWeight: "900" },
-  close: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  content: { paddingBottom: 5, gap: 12 },
-  description: { fontSize: 12, lineHeight: 18 },
-  chooseButton: { minHeight: 48, borderRadius: 14, borderWidth: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  chooseText: { fontSize: 13, fontWeight: "900" },
-  error: { fontSize: 11, lineHeight: 16 },
-  preview: { padding: 14, gap: 6 },
-  fileName: { fontSize: 13, fontWeight: "900" },
-  previewText: { fontSize: 11, lineHeight: 17 },
-  notice: { padding: 14 },
-  noticeText: { fontSize: 12, fontWeight: "800", textAlign: "center" },
-  confirm: { minHeight: 49, borderRadius: 15, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  confirmText: { fontSize: 13, fontWeight: "900" },
+  backdrop: { flex: 1, backgroundColor: "rgba(44,36,30,0.32)", justifyContent: "flex-end" },
+  sheet: { maxHeight: "88%", borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 20px)" as unknown as number, width: "100%", maxWidth: 520, alignSelf: "center" },
+  handle: { alignSelf: "center", width: 36, height: 4, borderRadius: 4, marginTop: 8, marginBottom: 12 },
+  header: { flexDirection: "row", alignItems: "center", marginBottom: 10, minHeight: 44 },
+  kicker: { display: "none" },
+  title: { fontSize: 18, fontWeight: "600", fontFamily: '"Noto Serif TC", "Songti TC", serif' },
+  close: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  content: { paddingBottom: 5, gap: 14 },
+  description: { fontSize: 14, lineHeight: 21 },
+  chooseButton: { minHeight: 50, borderRadius: 14, borderWidth: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  chooseText: { fontSize: 15 },
+  error: { fontSize: 14, lineHeight: 20 },
+  preview: { padding: 16, gap: 6 },
+  fileName: { fontSize: 15, fontWeight: "600" },
+  previewText: { fontSize: 14, lineHeight: 21 },
+  notice: { padding: 16 },
+  noticeText: { fontSize: 15, textAlign: "center" },
+  confirm: { minHeight: 52, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  confirmText: { fontSize: 15, fontWeight: "600" },
   disabled: { opacity: 0.45 },
 });

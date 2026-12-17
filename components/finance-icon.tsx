@@ -13,11 +13,13 @@ import {
   CalendarDays,
   Camera,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleHelp,
   CirclePlus,
   CloudDownload,
+  Delete,
   Download,
   FilePlus2,
   Grid2X2,
@@ -58,6 +60,8 @@ const icons: Record<string, LucideIcon> = {
   "camera-outline": Camera,
   checkmark: Check,
   "chevron-back": ChevronLeft,
+  "chevron-down": ChevronDown,
+  "home-outline": House,
   "chevron-forward": ChevronRight,
   "chevron.right": ChevronRight,
   close: X,
@@ -80,6 +84,7 @@ const icons: Record<string, LucideIcon> = {
   "trash-outline": Trash2,
   "trending-up-outline": TrendingUp,
   "arrow-undo-outline": Undo2,
+  "backspace-outline": Delete,
   "wallet-outline": Wallet,
   remove: Minus,
   "book-outline": BookOpen,
@@ -95,5 +100,5 @@ type FinanceIconProps = {
 
 export default function FinanceIcon({ name, size = 24, color = "currentColor", style }: FinanceIconProps) {
   const Icon = icons[name] ?? CircleHelp;
-  return <Icon width={size} height={size} color={color} strokeWidth={1.8} style={style} aria-hidden="true" />;
+  return <Icon width={size} height={size} color={color} strokeWidth={1.6} style={style} aria-hidden="true" />;
 }

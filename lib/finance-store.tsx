@@ -474,7 +474,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const date = new Date();
   const daysInCurrentMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
   const monthProgress = Math.round((date.getDate() / daysInCurrentMonth) * 100);
-  const automaticCloseMessage = `每月 1 日啟動時，有序記帳會自動鎖定前一個月的帳目並建立月結快照。`;
+  const automaticCloseMessage = `每月 1 日啟動時，會自動結算上個月。`;
 
   const value = useMemo(() => ({
     entries,

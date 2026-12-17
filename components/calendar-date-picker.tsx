@@ -2,7 +2,7 @@ import Ionicons from "@/components/finance-icon";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { usePalette, type FinancePalette } from "@/components/finance-ui";
+import { fonts, usePalette, type FinancePalette } from "@/components/finance-ui";
 import { useThemeContext } from "@/lib/theme-provider";
 
 type CalendarDatePickerProps = {
@@ -58,20 +58,12 @@ export function CalendarDatePicker({ value, onSelect, onCancel }: CalendarDatePi
     <View style={styles.container}>
       <View style={styles.header}>
         <Pressable onPress={onCancel} accessibilityRole="button" accessibilityLabel="返回記帳表單" style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
-          <Ionicons name="arrow-back" size={19} color={palette.ink} />
+          <Ionicons name="chevron-back" size={24} color={palette.ink} />
         </Pressable>
-        <View style={styles.headerCopy}>
-          <Text style={styles.kicker}>DATE SELECTION</Text>
-          <Text style={styles.title}>選擇記帳日期</Text>
-        </View>
+        <Text style={styles.title}>選擇日期</Text>
         <Pressable onPress={() => onSelect(todayValue)} accessibilityRole="button" style={({ pressed }) => [styles.todayButton, pressed && styles.pressed]}>
           <Text style={styles.todayText}>今天</Text>
         </Pressable>
-      </View>
-
-      <View style={styles.selectedCard}>
-        <Text style={styles.selectedCaption}>目前選擇</Text>
-        <Text style={styles.selectedValue}>{formatDate(value)}</Text>
       </View>
 
       <View style={styles.monthNavigation}>
@@ -109,42 +101,31 @@ export function CalendarDatePicker({ value, onSelect, onCancel }: CalendarDatePi
         })}
       </View>
 
-      <View style={styles.footer}>
-        <Ionicons name="calendar-outline" size={15} color={palette.teal} />
-        <Text style={styles.footerText}>點選日期即可帶回記帳表單</Text>
-      </View>
     </View>
   );
 }
 
-function createStyles(palette: FinancePalette, isDark: boolean) {
+function createStyles(palette: FinancePalette, _isDark: boolean) {
   return StyleSheet.create({
-    container: { paddingBottom: 10 },
-    header: { flexDirection: "row", alignItems: "center", gap: 11, marginBottom: 14 },
-    backButton: { width: 38, height: 38, borderRadius: 13, backgroundColor: palette.neutralSurface, alignItems: "center", justifyContent: "center" },
-    headerCopy: { flex: 1 },
-    kicker: { color: palette.gold, fontSize: 8, fontWeight: "900", letterSpacing: 1.2, marginBottom: 3 },
-    title: { color: palette.ink, fontSize: 20, fontWeight: "900", letterSpacing: -0.4 },
-    todayButton: { minWidth: 54, height: 34, borderRadius: 12, backgroundColor: palette.goldSoft, borderWidth: 1, borderColor: palette.goldBorder, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
-    todayText: { color: palette.goldText, fontSize: 12, fontWeight: "900" },
-    selectedCard: { borderRadius: 17, backgroundColor: "#E6D37A", borderWidth: 1, borderColor: "#D6BD65", paddingHorizontal: 15, paddingVertical: 12, marginBottom: 12 },
-    selectedCaption: { color: "#675A2C", fontSize: 9, fontWeight: "700", marginBottom: 4 },
-    selectedValue: { color: "#262313", fontSize: 15, fontWeight: "900" },
-    monthNavigation: { height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-    monthArrow: { width: 38, height: 38, borderRadius: 13, backgroundColor: palette.neutralSurface, borderWidth: 1, borderColor: palette.border, alignItems: "center", justifyContent: "center" },
-    monthTitle: { color: palette.ink, fontSize: 15, fontWeight: "900" },
-    weekRow: { flexDirection: "row", marginBottom: 3 },
-    weekday: { width: "14.2857%", height: 29, textAlign: "center", textAlignVertical: "center", color: palette.muted, fontSize: 11, fontWeight: "800" },
+    container: { paddingBottom: 8 },
+    header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 48, marginBottom: 8 },
+    backButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    title: { color: palette.ink, fontFamily: fonts.serif, fontSize: 18, fontWeight: "600" },
+    todayButton: { minWidth: 56, minHeight: 36, borderRadius: 99, backgroundColor: palette.card, borderWidth: 1, borderColor: palette.border, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
+    todayText: { color: palette.ink, fontSize: 14 },
+    monthNavigation: { height: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+    monthArrow: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    monthTitle: { color: palette.ink, fontFamily: fonts.serif, fontSize: 17, fontWeight: "600" },
+    weekRow: { flexDirection: "row", marginBottom: 2 },
+    weekday: { width: "14.2857%", height: 30, lineHeight: 30, textAlign: "center", color: palette.muted, fontSize: 13 },
     calendarGrid: { flexDirection: "row", flexWrap: "wrap" },
-    dayCell: { width: "14.2857%", height: 42, alignItems: "center", justifyContent: "center" },
-    dayButton: { width: 36, height: 36, borderRadius: 13, backgroundColor: palette.card, borderWidth: 1, borderColor: palette.border, alignItems: "center", justifyContent: "center" },
-    todayDay: { borderColor: palette.gold, borderWidth: 1 },
-    selectedDay: { backgroundColor: "#E6D37A", borderColor: "#D6BD65" },
-    dayText: { color: palette.ink, fontSize: 13, fontWeight: "700" },
-    todayDayText: { color: palette.goldText, fontWeight: "900" },
-    selectedDayText: { color: "#262313", fontWeight: "900" },
-    footer: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingTop: 11 },
-    footerText: { color: palette.muted, fontSize: 10, fontWeight: "700" },
-    pressed: { opacity: 0.75, transform: [{ scale: 0.97 }] },
+    dayCell: { width: "14.2857%", height: 46, alignItems: "center", justifyContent: "center" },
+    dayButton: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+    todayDay: { borderWidth: 1, borderColor: palette.primary },
+    selectedDay: { backgroundColor: palette.primary, borderColor: palette.primary },
+    dayText: { color: palette.ink, fontSize: 16 },
+    todayDayText: { color: palette.primary, fontWeight: "600" },
+    selectedDayText: { color: palette.primaryText, fontWeight: "600" },
+    pressed: { opacity: 0.6 },
   });
 }

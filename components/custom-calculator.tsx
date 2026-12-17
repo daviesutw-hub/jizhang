@@ -2,7 +2,7 @@ import Ionicons from "@/components/finance-icon";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { usePalette, type FinancePalette } from "@/components/finance-ui";
+import { fonts, tabularNums, usePalette, type FinancePalette } from "@/components/finance-ui";
 import { appendDecimal, appendDigit, appendOperator, evaluateExpression, toggleLastSign } from "@/lib/money-calculator";
 import { useThemeContext } from "@/lib/theme-provider";
 
@@ -98,22 +98,18 @@ export function CustomCalculator({ initialValue = "", allowNegative, onCancel, o
     <View style={styles.container}>
       <View style={styles.header}>
         <Pressable onPress={onCancel} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="返回記帳表單">
-          <Ionicons name="arrow-back" size={19} color={palette.ink} />
+          <Ionicons name="chevron-back" size={24} color={palette.ink} />
         </Pressable>
-        <View style={styles.headerCopy}>
-          <Text style={styles.kicker}>ZHANGXU CALCULATOR</Text>
-          <Text style={styles.title}>金額計算器</Text>
-        </View>
-        <View style={styles.brandMark}><Text style={styles.brandMarkText}>序</Text></View>
+        <Text style={styles.title}>輸入金額</Text>
+        <View style={styles.backButton} />
       </View>
 
       <View style={styles.displayCard}>
-        <Text style={styles.expressionLabel}>輸入算式</Text>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={styles.expression}>
           {expression.replace(/\*/g, "×").replace(/\//g, "÷").replace(/-/g, "−")}
         </Text>
         <View style={styles.resultRow}>
-          <Text style={styles.resultCaption}>計算結果・新台幣</Text>
+          <Text style={styles.resultCaption}>結果</Text>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={styles.resultValue}>
             {result === null ? "—" : `$${formatResult(result)}`}
           </Text>
@@ -149,57 +145,45 @@ export function CustomCalculator({ initialValue = "", allowNegative, onCancel, o
         ))) }
       </View>
 
-      <View style={styles.keypadHint}>
-        <Ionicons name="lock-closed-outline" size={12} color={palette.muted} />
-        <Text style={styles.hintText}>有序記帳內建計算器 · 不會叫出手機系統鍵盤</Text>
-      </View>
       <Pressable
         disabled={!canConfirm}
         onPress={() => result !== null && onConfirm(String(result))}
         style={({ pressed }) => [styles.confirmButton, !canConfirm && styles.confirmDisabled, pressed && canConfirm && styles.confirmPressed]}
       >
-        <Text style={[styles.confirmText, isDark && !canConfirm && styles.confirmDisabledText]}>{canConfirm ? `使用 $${formatResult(result as number)}` : "請輸入有效金額"}</Text>
-        <Ionicons name="arrow-forward" size={18} color={isDark ? (canConfirm ? palette.primaryText : palette.muted) : palette.paper} />
+        <Text style={[styles.confirmText, isDark && !canConfirm && styles.confirmDisabledText]}>{canConfirm ? `確定 $${formatResult(result as number)}` : "請輸入金額"}</Text>
       </Pressable>
-      {allowNegative ? <Text style={styles.negativeHint}>股票損益可用 +/− 記錄獲利或虧損。</Text> : null}
+      {allowNegative ? <Text style={styles.negativeHint}>虧損可按 +/− 輸入負數。</Text> : null}
     </View>
   );
 }
 
-function createStyles(palette: FinancePalette, isDark: boolean) {
+function createStyles(palette: FinancePalette, _isDark: boolean) {
   return StyleSheet.create({
-    container: { gap: 12, paddingBottom: 10 },
-    header: { flexDirection: "row", alignItems: "center", gap: 11 },
-    backButton: { width: 38, height: 38, borderRadius: 13, backgroundColor: palette.neutralSurface, alignItems: "center", justifyContent: "center" },
-    headerCopy: { flex: 1 },
-    kicker: { color: palette.gold, fontSize: 8, fontWeight: "900", letterSpacing: 1.2, marginBottom: 3 },
-    title: { color: palette.ink, fontSize: 20, fontWeight: "900", letterSpacing: -0.4 },
-    brandMark: { width: 36, height: 36, borderRadius: 12, backgroundColor: isDark ? palette.primary : palette.ink, alignItems: "center", justifyContent: "center" },
-    brandMarkText: { color: palette.gold, fontSize: 16, fontFamily: "serif", fontWeight: "900" },
-    displayCard: { minHeight: 134, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 20, backgroundColor: isDark ? palette.primary : palette.card, borderWidth: 1, borderColor: isDark ? palette.primary : palette.border, justifyContent: "space-between" },
-    expressionLabel: { color: isDark ? palette.primaryMuted : palette.muted, fontSize: 10, fontWeight: "700", letterSpacing: 0.4 },
-    expression: { color: isDark ? palette.primaryText : palette.ink, fontSize: 29, fontWeight: "700", letterSpacing: -0.5, textAlign: "right", marginVertical: 3 },
-    resultRow: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line, paddingTop: 8, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 },
-    resultCaption: { color: isDark ? palette.primaryMuted : palette.muted, fontSize: 9, fontWeight: "700" },
-    resultValue: { color: palette.goldText, fontSize: 21, fontWeight: "900", letterSpacing: -0.3 },
+    container: { gap: 12, paddingBottom: 4 },
+    header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 48 },
+    backButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    title: { color: palette.ink, fontFamily: fonts.serif, fontSize: 18, fontWeight: "600" },
+    displayCard: { paddingHorizontal: 18, paddingVertical: 16, borderRadius: 18, backgroundColor: palette.card, gap: 8 },
+    expression: { color: palette.ink, fontFamily: fonts.serif, fontSize: 34, fontWeight: "600", textAlign: "right", ...tabularNums },
+    resultRow: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border, paddingTop: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+    resultCaption: { color: palette.muted, fontSize: 13 },
+    resultValue: { color: palette.inkSoft, fontSize: 18, ...tabularNums },
     keypad: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "space-between" },
-    key: { width: "23%", height: 48, borderRadius: 15, backgroundColor: palette.card, borderWidth: 1, borderColor: palette.border, alignItems: "center", justifyContent: "center" },
-    keyUtility: { backgroundColor: palette.neutralSurface, borderColor: palette.neutralBorder },
-    keyOperator: { backgroundColor: palette.goldSoft, borderColor: palette.goldBorder },
-    keyEquals: { backgroundColor: palette.gold, borderColor: palette.gold },
-    keyText: { color: palette.ink, fontSize: 19, fontWeight: "800" },
-    utilityText: { color: palette.inkSoft, fontSize: 13, fontWeight: "900" },
-    operatorText: { color: palette.goldText, fontSize: 20, fontWeight: "900" },
-    equalsText: { color: isDark ? palette.primaryText : "#FFFFFF", fontSize: 21, fontWeight: "900" },
-    keyPressed: { opacity: 0.72, transform: [{ scale: 0.96 }] },
-    keypadHint: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, paddingTop: 1 },
-    hintText: { color: palette.muted, fontSize: 9, fontWeight: "700" },
-    confirmButton: { minHeight: 50, borderRadius: 16, backgroundColor: isDark ? palette.primary : palette.teal, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-    confirmDisabled: { backgroundColor: isDark ? palette.neutralBorder : "#A8A197" },
-    confirmPressed: { opacity: 0.78, transform: [{ scale: 0.99 }] },
-    confirmText: { color: isDark ? palette.primaryText : "#FFFFFF", fontSize: 14, fontWeight: "900" },
-    confirmDisabledText: { color: palette.muted },
-    negativeHint: { color: palette.rose, fontSize: 9, textAlign: "center", fontWeight: "700", marginTop: -4 },
-    pressed: { opacity: 0.75 },
+    key: { width: "23.2%", height: 54, borderRadius: 14, backgroundColor: palette.card, alignItems: "center", justifyContent: "center" },
+    keyUtility: { backgroundColor: palette.neutralSurface },
+    keyOperator: { backgroundColor: palette.goldSoft },
+    keyEquals: { backgroundColor: palette.goldSoft },
+    keyText: { color: palette.ink, fontSize: 22, ...tabularNums },
+    utilityText: { color: palette.inkSoft, fontSize: 16 },
+    operatorText: { color: palette.primary, fontSize: 22 },
+    equalsText: { color: palette.primary, fontSize: 22 },
+    keyPressed: { opacity: 0.6 },
+    confirmButton: { minHeight: 52, borderRadius: 14, backgroundColor: palette.primary, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+    confirmDisabled: { backgroundColor: palette.neutralBorder },
+    confirmPressed: { opacity: 0.8 },
+    confirmText: { color: palette.primaryText, fontSize: 16, fontWeight: "600" },
+    confirmDisabledText: { color: palette.primaryText },
+    negativeHint: { color: palette.muted, fontSize: 12, textAlign: "center" },
+    pressed: { opacity: 0.6 },
   });
 }

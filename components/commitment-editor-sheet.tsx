@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { CustomCalculator } from "@/components/custom-calculator";
-import { formatMoney, type FinancePalette, usePalette } from "@/components/finance-ui";
+import { fonts, formatMoney, type FinancePalette, usePalette } from "@/components/finance-ui";
 import type { Installment, Subscription } from "@/lib/finance-data";
 import { useThemeContext } from "@/lib/theme-provider";
 
@@ -18,6 +18,7 @@ type Props = {
   onClose: () => void;
   onSaveInstallment: (value: InstallmentDraft) => void;
   onSaveSubscription: (value: SubscriptionDraft) => void;
+  onDelete?: () => void;
 };
 
 type StepperProps = { label: string; value: number; min: number; max: number; onChange: (value: number) => void };
@@ -39,7 +40,7 @@ function Stepper({ label, value, min, max, onChange }: StepperProps) {
   );
 }
 
-export function CommitmentEditorSheet({ visible, kind, installment, subscription, onClose, onSaveInstallment, onSaveSubscription }: Props) {
+export function CommitmentEditorSheet({ visible, kind, installment, subscription, onClose, onSaveInstallment, onSaveSubscription, onDelete }: Props) {
   const palette = usePalette();
   const { colorScheme } = useThemeContext();
   const isDark = colorScheme === "dark";
@@ -114,11 +115,9 @@ export function CommitmentEditorSheet({ visible, kind, installment, subscription
             ) : (
               <>
                 <View style={styles.header}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.kicker}>{kind === "installment" ? "INSTALLMENT" : "RECURRING EXPENSE"}</Text>
-                    <Text style={styles.title}>{(kind === "installment" ? installment : subscription) ? "編輯" : "新增"}{kind === "installment" ? "分期項目" : "固定訂閱"}</Text>
-                  </View>
-                  <Pressable onPress={onClose} style={styles.close} accessibilityLabel="關閉"><Ionicons name="close" size={19} color={palette.ink} /></Pressable>
+                  <Pressable onPress={onClose} style={styles.close} accessibilityLabel="關閉"><Text style={styles.closeText}>取消</Text></Pressable>
+                  <Text style={styles.title}>{(kind === "installment" ? installment : subscription) ? "編輯" : "新增"}{kind === "installment" ? "分期" : "訂閱"}</Text>
+                  <View style={styles.close} />
                 </View>
                 <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.form}>
                   <Text style={styles.fieldLabel}>項目名稱</Text>
@@ -127,19 +126,19 @@ export function CommitmentEditorSheet({ visible, kind, installment, subscription
                     <Text style={styles.fieldLabel}>商家／用途</Text>
                     <TextInput value={merchant} onChangeText={setMerchant} placeholder="例如：攝影器材" placeholderTextColor={palette.muted} style={styles.input} />
                     <Text style={styles.fieldLabel}>分期總額</Text>
-                    <Pressable onPress={() => openCalculator("total")} style={styles.amountField}><Text style={styles.amountValue}>{total ? formatMoney(Number(total)) : "點擊使用序計算器"}</Text><Ionicons name="calculator-outline" size={17} color={palette.gold} /></Pressable>
+                    <Pressable onPress={() => openCalculator("total")} style={styles.amountField}><Text style={styles.amountValue}>{total ? formatMoney(Number(total)) : "點一下輸入"}</Text><Ionicons name="chevron-forward" size={16} color={palette.muted} /></Pressable>
                     <Text style={styles.fieldLabel}>每期金額</Text>
-                    <Pressable onPress={() => openCalculator("monthly")} style={styles.amountField}><Text style={styles.amountValue}>{monthlyAmount ? formatMoney(Number(monthlyAmount)) : "點擊使用序計算器"}</Text><Ionicons name="calculator-outline" size={17} color={palette.gold} /></Pressable>
+                    <Pressable onPress={() => openCalculator("monthly")} style={styles.amountField}><Text style={styles.amountValue}>{monthlyAmount ? formatMoney(Number(monthlyAmount)) : "點一下輸入"}</Text><Ionicons name="chevron-forward" size={16} color={palette.muted} /></Pressable>
                     <Stepper label="總期數" value={totalTerms} min={1} max={120} onChange={(value) => { setTotalTerms(value); setPaid((current) => Math.min(current, value)); }} />
                     <Stepper label="已繳期數" value={paid} min={0} max={totalTerms} onChange={setPaid} />
                   </> : <>
                     <Text style={styles.fieldLabel}>每月金額</Text>
-                    <Pressable onPress={() => openCalculator("subscription")} style={styles.amountField}><Text style={styles.amountValue}>{subscriptionAmount ? formatMoney(Number(subscriptionAmount)) : "點擊使用序計算器"}</Text><Ionicons name="calculator-outline" size={17} color={palette.gold} /></Pressable>
+                    <Pressable onPress={() => openCalculator("subscription")} style={styles.amountField}><Text style={styles.amountValue}>{subscriptionAmount ? formatMoney(Number(subscriptionAmount)) : "點一下輸入"}</Text><Ionicons name="chevron-forward" size={16} color={palette.muted} /></Pressable>
                   </>}
                   <Stepper label="每月扣款日" value={dueDay} min={1} max={31} onChange={setDueDay} />
-                  <Text style={styles.helper}>金額會使用有序記帳內建計算器輸入；設定會保存在此裝置。</Text>
                   {error ? <Text style={styles.error}>{error}</Text> : null}
-                  <Pressable onPress={save} style={styles.saveButton}><Text style={styles.saveText}>儲存設定</Text><Ionicons name="checkmark" size={18} color={palette.paper} /></Pressable>
+                  <Pressable onPress={save} style={styles.saveButton}><Text style={styles.saveText}>儲存</Text></Pressable>
+                  {onDelete && (kind === "installment" ? installment : subscription) ? <Pressable onPress={onDelete} style={styles.deleteButton}><Text style={styles.deleteText}>刪除這個{kind === "installment" ? "分期" : "訂閱"}</Text></Pressable> : null}
                 </ScrollView>
               </>
             )}
@@ -150,28 +149,30 @@ export function CommitmentEditorSheet({ visible, kind, installment, subscription
   );
 }
 
-function createStyles(palette: FinancePalette, isDark: boolean) {
+function createStyles(palette: FinancePalette, _isDark: boolean) {
   return StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: isDark ? "rgba(0,0,0,0.55)" : "rgba(16,41,39,0.4)", justifyContent: "flex-end" },
-  keyboard: { width: "100%" },
-  sheet: { maxHeight: "92%", backgroundColor: palette.paper, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingBottom: 25 },
-  handle: { alignSelf: "center", width: 38, height: 4, borderRadius: 4, backgroundColor: palette.neutralBorder, marginTop: 10, marginBottom: 15 },
-  header: { flexDirection: "row", alignItems: "center", marginBottom: 12 },
-  kicker: { color: palette.gold, fontSize: 9, fontWeight: "900", letterSpacing: 1.3, marginBottom: 4 },
-  title: { color: palette.ink, fontSize: 20, fontWeight: "900" },
-  close: { width: 36, height: 36, borderRadius: 18, backgroundColor: palette.neutralSurface, alignItems: "center", justifyContent: "center" },
+  backdrop: { flex: 1, backgroundColor: "rgba(44,36,30,0.32)", justifyContent: "flex-end" },
+  keyboard: { width: "100%", maxWidth: 520, alignSelf: "center" },
+  sheet: { maxHeight: "94dvh" as unknown as number, backgroundColor: palette.paper, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 20px)" as unknown as number },
+  handle: { alignSelf: "center", width: 36, height: 4, borderRadius: 4, backgroundColor: palette.neutralBorder, marginTop: 8, marginBottom: 6 },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 48, marginBottom: 8 },
+  title: { color: palette.ink, fontFamily: fonts.serif, fontSize: 18, fontWeight: "600" },
+  close: { minWidth: 56, minHeight: 44, justifyContent: "center" },
+  closeText: { color: palette.inkSoft, fontSize: 16 },
   form: { paddingBottom: 8 },
-  fieldLabel: { color: palette.muted, fontSize: 11, fontWeight: "800", marginTop: 8, marginBottom: 6 },
-  input: { height: 44, borderRadius: 13, borderWidth: 1, borderColor: palette.inputBorder, backgroundColor: isDark ? palette.input : palette.card, color: palette.ink, fontSize: 16, paddingHorizontal: 12 },
-  amountField: { height: 46, borderRadius: 13, borderWidth: 1, borderColor: palette.goldBorder, backgroundColor: isDark ? palette.goldSurface : palette.card, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12 },
-  amountValue: { color: palette.ink, fontSize: 14, fontWeight: "800" },
-  stepperRow: { minHeight: 46, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line },
-  stepper: { flexDirection: "row", alignItems: "center", gap: 15 },
-  stepButton: { width: 34, height: 34, borderRadius: 12, backgroundColor: palette.neutralSurface, alignItems: "center", justifyContent: "center" },
-  stepValue: { width: 28, textAlign: "center", color: palette.ink, fontWeight: "900", fontSize: 14 },
-  helper: { color: palette.muted, fontSize: 10, lineHeight: 15, marginTop: 11 },
-  error: { color: palette.errorText, fontSize: 11, fontWeight: "800", marginTop: 8 },
-  saveButton: { minHeight: 50, borderRadius: 15, backgroundColor: isDark ? palette.primary : palette.teal, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 8, marginTop: 14 },
-  saveText: { color: isDark ? palette.primaryText : "#FFFFFF", fontSize: 14, fontWeight: "900" },
+  fieldLabel: { color: palette.muted, fontSize: 14, marginTop: 12, marginBottom: 8 },
+  input: { height: 48, borderRadius: 12, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.card, color: palette.ink, fontSize: 16, paddingHorizontal: 14 },
+  amountField: { height: 48, borderRadius: 12, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.card, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14 },
+  amountValue: { color: palette.ink, fontSize: 17, fontFamily: fonts.serif, fontWeight: "600" },
+  stepperRow: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.border },
+  stepper: { flexDirection: "row", alignItems: "center", gap: 12 },
+  stepButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: palette.card, borderWidth: 1, borderColor: palette.border, alignItems: "center", justifyContent: "center" },
+  stepValue: { width: 32, textAlign: "center", color: palette.ink, fontSize: 17, fontFamily: fonts.serif, fontWeight: "600" },
+  helper: { color: palette.muted, fontSize: 13, lineHeight: 19, marginTop: 12 },
+  error: { color: palette.errorText, fontSize: 14, marginTop: 10 },
+  saveButton: { minHeight: 52, borderRadius: 14, backgroundColor: palette.primary, justifyContent: "center", alignItems: "center", marginTop: 20 },
+  saveText: { color: palette.primaryText, fontSize: 16, fontWeight: "600" },
+  deleteButton: { minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 8 },
+  deleteText: { color: palette.rose, fontSize: 15 },
   });
 }
