@@ -17,6 +17,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const [toastMessage, setToastMessage] = useState("");
   const [toastKey, setToastKey] = useState(0);
   const [pending, setPending] = useState<(ConfirmOptions & { resolve: (value: boolean) => void }) | null>(null);
+  const [confirmKey, setConfirmKey] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const toast = useCallback((message: string) => {
@@ -31,7 +32,11 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     return () => { if (timer.current) clearTimeout(timer.current); };
   }, [toastKey, toastMessage]);
 
-  const confirm = useCallback((options: ConfirmOptions) => new Promise<boolean>((resolve) => setPending({ ...options, resolve })), []);
+  // 每次開啟都重新掛載，確保確認視窗疊在其他彈出視窗上面。
+  const confirm = useCallback((options: ConfirmOptions) => new Promise<boolean>((resolve) => {
+    setConfirmKey((key) => key + 1);
+    setPending({ ...options, resolve });
+  }), []);
   const close = (value: boolean) => {
     pending?.resolve(value);
     setPending(null);
@@ -61,7 +66,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
           <View style={styles.toast}><Text style={styles.toastText}>{toastMessage}</Text></View>
         </View>
       ) : null}
-      <Modal visible={pending !== null} transparent animationType="fade" onRequestClose={() => close(false)}>
+      {pending ? <Modal key={confirmKey} visible transparent animationType="fade" onRequestClose={() => close(false)}>
         <View style={styles.backdrop}>
           <View style={styles.dialog} accessibilityRole="alert">
             <Text style={styles.title}>{pending?.title}</Text>
@@ -77,7 +82,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             </View>
           </View>
         </View>
-      </Modal>
+      </Modal> : null}
     </FeedbackContext.Provider>
   );
 }

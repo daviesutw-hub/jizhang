@@ -1,6 +1,7 @@
+import { BottomSheet } from "@/components/bottom-sheet";
 import Ionicons from "@/components/finance-icon";
 import { useState } from "react";
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Card, usePalette } from "@/components/finance-ui";
 import { monthKey } from "@/lib/finance-data";
@@ -117,11 +118,7 @@ export function CsvImportSheet({ visible, entries, onClose, onImport }: Props) {
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="關閉 CSV 匯入視窗" />
-        <View style={[styles.sheet, { backgroundColor: palette.paper }]}>
-          <View style={[styles.handle, { backgroundColor: palette.neutralBorder }]} />
+    <BottomSheet visible={visible} onClose={close}>
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.title, { color: palette.ink }]}>匯入 CSV</Text>
@@ -149,9 +146,7 @@ export function CsvImportSheet({ visible, entries, onClose, onImport }: Props) {
               </Pressable>
             </> : null}
           </ScrollView>
-        </View>
-      </View>
-    </Modal>
+    </BottomSheet>
   );
 }
 

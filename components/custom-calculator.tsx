@@ -54,7 +54,10 @@ const keyRows: CalculatorKey[][] = [
 ];
 
 function formatResult(value: number) {
-  return new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 2 }).format(value);
+  return new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 2 }).format(Math.abs(value));
+}
+function money(value: number) {
+  return `${value < 0 ? "−" : ""}$${formatResult(value)}`;
 }
 
 export function CustomCalculator({ initialValue = "", allowNegative, onCancel, onConfirm }: CustomCalculatorProps) {
@@ -111,7 +114,7 @@ export function CustomCalculator({ initialValue = "", allowNegative, onCancel, o
         <View style={styles.resultRow}>
           <Text style={styles.resultCaption}>結果</Text>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={styles.resultValue}>
-            {result === null ? "—" : `$${formatResult(result)}`}
+            {result === null ? "—" : money(result)}
           </Text>
         </View>
       </View>
@@ -150,7 +153,7 @@ export function CustomCalculator({ initialValue = "", allowNegative, onCancel, o
         onPress={() => result !== null && onConfirm(String(result))}
         style={({ pressed }) => [styles.confirmButton, !canConfirm && styles.confirmDisabled, pressed && canConfirm && styles.confirmPressed]}
       >
-        <Text style={[styles.confirmText, isDark && !canConfirm && styles.confirmDisabledText]}>{canConfirm ? `確定 $${formatResult(result as number)}` : "請輸入金額"}</Text>
+        <Text style={[styles.confirmText, isDark && !canConfirm && styles.confirmDisabledText]}>{canConfirm ? `確定 ${money(result as number)}` : "請輸入金額"}</Text>
       </Pressable>
       {allowNegative ? <Text style={styles.negativeHint}>虧損可按 +/− 輸入負數。</Text> : null}
     </View>

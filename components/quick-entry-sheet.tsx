@@ -1,6 +1,8 @@
 import Ionicons from "@/components/finance-icon";
 import { useEffect, useMemo, useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+
+import { BottomSheet } from "@/components/bottom-sheet";
 
 import { CalendarDatePicker } from "@/components/calendar-date-picker";
 import { CustomCalculator } from "@/components/custom-calculator";
@@ -79,13 +81,19 @@ export function QuickEntrySheet({ visible, onClose, onSave, entry }: QuickEntryS
     setDatePickerVisible(false);
   }, [entry, visible]);
 
+  const blurInputs = () => {
+    if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  };
+  const openCalculator = () => { blurInputs(); setCalculatorVisible(true); };
+  const openDatePicker = () => { blurInputs(); setDatePickerVisible(true); };
+
   const isStockLoss = type === "stock-profit" && category.trim() === "股票虧損";
   const numericAmount = Number(amount);
   const canSave = Boolean(numericAmount) && Boolean(category.trim()) && /^\d{4}-\d{2}-\d{2}$/.test(date);
 
   const save = () => {
     if (!canSave) {
-      if (!numericAmount) setCalculatorVisible(true);
+      if (!numericAmount) openCalculator();
       return;
     }
     const normalizedCategory = category.trim();
@@ -115,14 +123,9 @@ export function QuickEntrySheet({ visible, onClose, onSave, entry }: QuickEntryS
   const displayAmount = amount ? formatMoney(isStockLoss ? -Math.abs(numericAmount) : numericAmount) : "$0";
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="關閉記帳視窗" />
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.keyboard}>
-          <View style={styles.sheet}>
-            <View style={styles.handle} />
+    <BottomSheet visible={visible} onClose={onClose} height="min(92dvh, 760px)" contentKey={calculatorVisible ? "calc" : datePickerVisible ? "date" : "form"}>
             {calculatorVisible ? (
-              <CustomCalculator
+              <ScrollView style={styles.formScroller} showsVerticalScrollIndicator={false}><CustomCalculator
                 initialValue={amount}
                 allowNegative={type === "stock-profit"}
                 onCancel={() => setCalculatorVisible(false)}
@@ -130,16 +133,16 @@ export function QuickEntrySheet({ visible, onClose, onSave, entry }: QuickEntryS
                   setAmount(value);
                   setCalculatorVisible(false);
                 }}
-              />
+              /></ScrollView>
             ) : datePickerVisible ? (
-              <CalendarDatePicker
+              <ScrollView style={styles.formScroller} showsVerticalScrollIndicator={false}><CalendarDatePicker
                 value={date}
                 onSelect={(value) => {
                   setDate(value);
                   setDatePickerVisible(false);
                 }}
                 onCancel={() => setDatePickerVisible(false)}
-              />
+              /></ScrollView>
             ) : (
               <ScrollView style={styles.formScroller} contentContainerStyle={styles.formContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                 <View style={styles.header}>
@@ -160,7 +163,7 @@ export function QuickEntrySheet({ visible, onClose, onSave, entry }: QuickEntryS
                 />
 
                 <Pressable
-                  onPress={() => setCalculatorVisible(true)}
+                  onPress={openCalculator}
                   accessibilityRole="button"
                   accessibilityLabel={`輸入金額，目前 ${amount || "尚未輸入"}`}
                   style={({ pressed }) => [styles.amountBlock, pressed && styles.pressed]}
@@ -190,7 +193,7 @@ export function QuickEntrySheet({ visible, onClose, onSave, entry }: QuickEntryS
                 />
 
                 <View style={styles.rowList}>
-                  <Pressable onPress={() => setDatePickerVisible(true)} accessibilityRole="button" style={({ pressed }) => [styles.listRow, pressed && styles.pressed]}>
+                  <Pressable onPress={openDatePicker} accessibilityRole="button" style={({ pressed }) => [styles.listRow, pressed && styles.pressed]}>
                     <Text style={styles.listLabel}>日期</Text>
                     <Text style={styles.listValue}>{dateLabel(date)}</Text>
                     <Ionicons name="chevron-forward" size={16} color={palette.muted} />
@@ -227,28 +230,21 @@ export function QuickEntrySheet({ visible, onClose, onSave, entry }: QuickEntryS
                 ) : null}
               </ScrollView>
             )}
-          </View>
-        </KeyboardAvoidingView>
-      </View>
-    </Modal>
+    </BottomSheet>
   );
 }
 
 function createStyles(palette: FinancePalette) {
   return StyleSheet.create({
-    backdrop: { flex: 1, backgroundColor: "rgba(44,36,30,0.32)", justifyContent: "flex-end" },
-    keyboard: { width: "100%", maxWidth: 520, alignSelf: "center" },
-    sheet: { maxHeight: "94dvh" as unknown as number, flexShrink: 1, backgroundColor: palette.paper, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 20px)" as unknown as number },
-    formScroller: { flexShrink: 1 },
+    formScroller: { flex: 1 },
     formContent: { paddingBottom: 4 },
-    handle: { alignSelf: "center", width: 36, height: 4, borderRadius: 4, backgroundColor: palette.neutralBorder, marginTop: 8, marginBottom: 6 },
     header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 48, marginBottom: 10 },
     headerButton: { minWidth: 56, minHeight: 44, justifyContent: "center" },
     headerButtonText: { color: palette.inkSoft, fontSize: 16 },
     title: { color: palette.ink, fontFamily: fonts.serif, fontSize: 18, fontWeight: "600" },
-    amountBlock: { alignItems: "center", paddingVertical: 22 },
+    amountBlock: { alignItems: "center", paddingTop: 16, paddingBottom: 14 },
     amountCaption: { color: palette.muted, fontSize: 13, marginBottom: 4 },
-    amountValue: { color: palette.ink, fontFamily: fonts.serif, fontSize: 42, fontWeight: "600", maxWidth: "100%" },
+    amountValue: { color: palette.ink, fontFamily: fonts.serif, fontSize: 40, fontWeight: "600", maxWidth: "100%" },
     amountPlaceholder: { color: palette.neutralBorder },
     amountHint: { color: palette.muted, fontSize: 12, marginTop: 4 },
     fieldLabel: { fontSize: 13, color: palette.muted, marginBottom: 8 },

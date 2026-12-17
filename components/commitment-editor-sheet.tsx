@@ -1,6 +1,8 @@
 import Ionicons from "@/components/finance-icon";
 import { useEffect, useMemo, useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+
+import { BottomSheet } from "@/components/bottom-sheet";
 
 import { CustomCalculator } from "@/components/custom-calculator";
 import { fonts, formatMoney, type FinancePalette, usePalette } from "@/components/finance-ui";
@@ -93,12 +95,7 @@ export function CommitmentEditorSheet({ visible, kind, installment, subscription
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.keyboard}>
-          <View style={styles.sheet}>
-            <View style={styles.handle} />
+    <BottomSheet visible={visible} onClose={onClose} contentKey={calculatorField ?? "form"}>
             {calculatorField ? (
               <CustomCalculator
                 initialValue={calculatorValue}
@@ -136,16 +133,14 @@ export function CommitmentEditorSheet({ visible, kind, installment, subscription
                     <Pressable onPress={() => openCalculator("subscription")} style={styles.amountField}><Text style={styles.amountValue}>{subscriptionAmount ? formatMoney(Number(subscriptionAmount)) : "點一下輸入"}</Text><Ionicons name="chevron-forward" size={16} color={palette.muted} /></Pressable>
                   </>}
                   <Stepper label="每月扣款日" value={dueDay} min={1} max={31} onChange={setDueDay} />
+                  {!(kind === "installment" ? installment : subscription) && dueDay <= new Date().getDate() ? <Text style={styles.helper}>本月 {dueDay} 日已過，儲存後會自動把這個月的{kind === "installment" ? "這一期記入帳目，已繳期數也會加 1" : "扣款記入帳目"}。</Text> : null}
                   {error ? <Text style={styles.error}>{error}</Text> : null}
                   <Pressable onPress={save} style={styles.saveButton}><Text style={styles.saveText}>儲存</Text></Pressable>
                   {onDelete && (kind === "installment" ? installment : subscription) ? <Pressable onPress={onDelete} style={styles.deleteButton}><Text style={styles.deleteText}>刪除這個{kind === "installment" ? "分期" : "訂閱"}</Text></Pressable> : null}
                 </ScrollView>
               </>
             )}
-          </View>
-        </KeyboardAvoidingView>
-      </View>
-    </Modal>
+    </BottomSheet>
   );
 }
 

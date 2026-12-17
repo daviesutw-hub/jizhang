@@ -39,7 +39,7 @@ export default function ReportsScreen() {
     }, {});
     return Object.entries(totals).map(([label, value]) => ({ label, value })).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   }, [entries, breakdownMonth, categoryView]);
-  const categoryTotal = categoryRows.reduce((sum, row) => sum + row.value, 0);
+  const categoryTotal = categoryRows.reduce((sum, row) => sum + Math.abs(row.value), 0);
   const categoryMaximum = Math.max(1, ...categoryRows.map((row) => Math.abs(row.value)));
   const barColor = categoryView === "expense" ? palette.primary : categoryView === "income" ? palette.teal : palette.inkSoft;
 
@@ -101,7 +101,7 @@ export default function ReportsScreen() {
             {categoryRows.length ? (
               <View style={styles.categoryRows}>
                 {categoryRows.map((row) => {
-                  const share = categoryTotal !== 0 ? Math.round((row.value / categoryTotal) * 100) : 0;
+                  const share = categoryTotal !== 0 ? Math.round((Math.abs(row.value) / categoryTotal) * 100) : 0;
                   return (
                     <View key={row.label} style={styles.categoryRow}>
                       <View style={styles.categoryRowTop}>
