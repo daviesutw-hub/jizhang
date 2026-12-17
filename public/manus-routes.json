@@ -1,0 +1,1 @@
+{"routes":[{"path":"/","title":"有序記帳｜總覽"},{"path":"/ledger","title":"帳目明細"},{"path":"/plan","title":"固定負擔"},{"path":"/reports","title":"收支圖表"},{"path":"/oauth/callback","title":"登入回呼"}]}
