@@ -54,7 +54,7 @@ export default function LedgerScreen() {
   const { toast } = useFeedback();
   const [filter, setFilter] = useState<Filter>("all");
   const [csvImportVisible, setCsvImportVisible] = useState(false);
-  const { entries, activeMonth, appendEntries, undoAvailable, undoLastEntryChange, isLoaded } = useFinance();
+  const { entries, subscriptions, installments, activeMonth, appendEntries, undoAvailable, undoLastEntryChange, isLoaded } = useFinance();
   const router = useRouter();
   const params = useLocalSearchParams<{ month?: string }>();
   const requestedMonth = typeof params.month === "string" && /^\d{4}-\d{2}$/.test(params.month) ? params.month : activeMonth;
@@ -117,10 +117,10 @@ export default function LedgerScreen() {
           <Text style={styles.totalText}>支出 <Text style={styles.totalValue}>{formatMoney(monthTotals.expense)}</Text></Text>
         </View>
 
-        {isLoaded && !hasHistory ? (
+        {isLoaded && (!hasHistory || (subscriptions.length === 0 && installments.length === 0)) ? (
           <Card style={styles.migrateCard}>
             <Text style={styles.migrateTitle}>從舊版搬資料過來</Text>
-            <Text style={styles.migrateText}>在舊版的帳目頁按「匯出」取得 CSV，再從這裡匯入。匯入舊的帳目後，這個區塊就會消失。</Text>
+            <Text style={styles.migrateText}>舊帳目和固定支出都可以用 CSV 從這裡匯入。兩樣都有資料後，這個區塊就會消失。</Text>
             <Pressable onPress={() => setCsvImportVisible(true)} style={({ pressed }) => [styles.migrateButton, pressed && styles.pressed]}>
               <Text style={styles.migrateButtonText}>匯入 CSV</Text>
             </Pressable>

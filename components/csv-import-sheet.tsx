@@ -5,10 +5,11 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, V
 
 import { Card, usePalette } from "@/components/finance-ui";
 import { monthKey } from "@/lib/finance-data";
-import { parseTransactionsCsv, transactionKey, type CsvEntryDraft } from "@/lib/transactions-csv";
+import { parseCsvBundle, transactionKey, type CsvEntryDraft, type CsvSubscriptionDraft } from "@/lib/transactions-csv";
+import { useFinance } from "@/lib/finance-store";
 import type { FinanceEntry } from "@/lib/finance-data";
 
-type Preview = { fileName: string; entries: CsvEntryDraft[]; monthlyUpdates: CsvEntryDraft[]; skipped: number; total: number };
+type Preview = { fileName: string; entries: CsvEntryDraft[]; monthlyUpdates: CsvEntryDraft[]; skipped: number; total: number; subscriptions: CsvSubscriptionDraft[] };
 type ImportResult = { added: number; updated: number; skipped: number };
 
 type Props = {
@@ -20,6 +21,7 @@ type Props = {
 
 export function CsvImportSheet({ visible, entries, onClose, onImport }: Props) {
   const palette = usePalette();
+  const { subscriptions: existingSubscriptions, addSubscription } = useFinance();
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -53,7 +55,10 @@ export function CsvImportSheet({ visible, entries, onClose, onImport }: Props) {
       setPreview(null);
       try {
         if (file.size > 10 * 1024 * 1024) throw new Error("CSV 檔案超過 10 MB。");
-        const parsed = parseTransactionsCsv(await file.text());
+        const bundle = parseCsvBundle(await file.text());
+        const parsed = bundle.entries;
+        const knownTitles = new Set(existingSubscriptions.map((item) => item.title.trim().toLocaleLowerCase()));
+        const newSubscriptions = bundle.subscriptions.filter((item) => !knownTitles.has(item.title.toLocaleLowerCase()));
         const known = new Set(entries.map(transactionKey));
         const existingStockMonths = new Set(entries
           .filter((entry) => entry.type === "stock-profit")
@@ -80,7 +85,7 @@ export function CsvImportSheet({ visible, entries, onClose, onImport }: Props) {
           } else additions.push(entry);
           // 只略過帳本裡已有的帳目；同一份檔案裡金額相同的多筆（例如同一天兩筆一樣的消費）全部保留。
         });
-        setPreview({ fileName: file.name, entries: additions, monthlyUpdates, skipped, total: parsed.length });
+        setPreview({ fileName: file.name, entries: additions, monthlyUpdates, skipped, total: parsed.length, subscriptions: newSubscriptions });
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "無法讀取這份 CSV 檔案。");
       } finally {
@@ -89,13 +94,19 @@ export function CsvImportSheet({ visible, entries, onClose, onImport }: Props) {
     }
   };
 
+  const nothingToImport = !preview || (preview.entries.length === 0 && preview.monthlyUpdates.length === 0 && preview.subscriptions.length === 0);
   const importCsv = () => {
-    if (!preview || busy || (preview.entries.length === 0 && preview.monthlyUpdates.length === 0)) return;
+    if (!preview || busy || nothingToImport) return;
     setBusy(true);
     setError("");
     try {
-      const result = onImport([...preview.entries, ...preview.monthlyUpdates]);
-      setSuccess(`已新增 ${result.added} 筆、更新本月投資損益 ${result.updated} 筆，略過 ${preview.skipped + result.skipped} 筆重複帳目。`);
+      const rows = [...preview.entries, ...preview.monthlyUpdates];
+      const result = rows.length ? onImport(rows) : { added: 0, updated: 0, skipped: 0 };
+      preview.subscriptions.forEach((item) => addSubscription({ title: item.title, cycle: `每月 ${item.dueDay} 日`, amount: item.amount, dueDay: item.dueDay, accent: "#2F766D" }));
+      const parts = [];
+      if (rows.length) parts.push(`已新增 ${result.added} 筆、更新投資損益 ${result.updated} 筆，略過 ${preview.skipped + result.skipped} 筆重複帳目`);
+      if (preview.subscriptions.length) parts.push(`已加入 ${preview.subscriptions.length} 項固定支出`);
+      setSuccess(parts.join("；") + "。");
       setPreview(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "匯入失敗；原有帳目未被取代。");
@@ -126,11 +137,11 @@ export function CsvImportSheet({ visible, entries, onClose, onImport }: Props) {
             {preview ? <>
               <Card style={styles.preview}>
                 <Text style={[styles.fileName, { color: palette.ink }]}>{preview.fileName}</Text>
-                <Text style={[styles.previewText, { color: palette.inkSoft }]}>共讀取 {preview.total} 筆 · 新增 {preview.entries.length} 筆 · 更新本月損益 {preview.monthlyUpdates.length} 筆 · 重複略過 {preview.skipped} 筆</Text>
+                <Text style={[styles.previewText, { color: palette.inkSoft }]}>{preview.total ? `共讀取 ${preview.total} 筆 · 新增 ${preview.entries.length} 筆 · 更新損益 ${preview.monthlyUpdates.length} 筆 · 重複略過 ${preview.skipped} 筆` : ""}{preview.total && preview.subscriptions.length ? "\n" : ""}{preview.subscriptions.length ? `固定支出 ${preview.subscriptions.length} 項：${preview.subscriptions.map((item) => `${item.title} $${item.amount}（每月 ${item.dueDay} 日）`).join("、")}` : ""}</Text>
               </Card>
-              <Pressable onPress={importCsv} disabled={busy || (preview.entries.length === 0 && preview.monthlyUpdates.length === 0)} style={[styles.confirm, { backgroundColor: palette.primary }, (busy || (preview.entries.length === 0 && preview.monthlyUpdates.length === 0)) && styles.disabled]}>
+              <Pressable onPress={importCsv} disabled={busy || nothingToImport} style={[styles.confirm, { backgroundColor: palette.primary }, (busy || nothingToImport) && styles.disabled]}>
                 {busy ? <ActivityIndicator color={palette.primaryText} /> : <Ionicons name="add-circle-outline" size={18} color={palette.primaryText} />}
-                <Text style={[styles.confirmText, { color: palette.primaryText }]}>{preview.entries.length || preview.monthlyUpdates.length ? `套用匯入（${preview.entries.length} 筆新增、${preview.monthlyUpdates.length} 筆更新）` : "沒有新的帳目可加入"}</Text>
+                <Text style={[styles.confirmText, { color: palette.primaryText }]}>{nothingToImport ? "沒有新的資料可加入" : "套用匯入"}</Text>
               </Pressable>
             </> : null}
           </ScrollView>

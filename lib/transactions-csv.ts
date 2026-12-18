@@ -78,6 +78,32 @@ function normalizeDate(value: string) {
   return `${match[1]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
+export type CsvSubscriptionDraft = { title: string; amount: number; dueDay: number };
+const SUBSCRIPTION_TYPES = new Set(["固定訂閱", "固定支出", "subscription"]);
+
+/** 帳目之外，也讀取「類型＝固定訂閱」的列，當作固定訂閱設定（日期的「日」為每月扣款日）。 */
+export function parseCsvBundle(source: string): { entries: CsvEntryDraft[]; subscriptions: CsvSubscriptionDraft[] } {
+  const rows = parseRows(source);
+  const headers = rows[0] ?? [];
+  const typeColumn = findColumn(headers, ["類型", "type", "交易類型"]);
+  const subscriptionRows = typeColumn >= 0 ? rows.slice(1).filter((row) => SUBSCRIPTION_TYPES.has((row[typeColumn] ?? "").trim().toLowerCase())) : [];
+  const entryRows = typeColumn >= 0 ? rows.slice(1).filter((row) => !SUBSCRIPTION_TYPES.has((row[typeColumn] ?? "").trim().toLowerCase())) : rows.slice(1);
+  const titleColumn = findColumn(headers, ["帳目名稱", "title", "項目名稱", "名稱", "merchant"]);
+  const amountColumn = findColumn(headers, ["金額", "amount"]);
+  const dateColumn = findColumn(headers, ["日期", "date", "發生日期"]);
+  const subscriptions = subscriptionRows.map((row) => {
+    const title = (row[titleColumn] ?? "").trim();
+    const amount = Math.abs(Number((row[amountColumn] ?? "").replace(/[,$\sNT＄]/g, "")));
+    const date = normalizeDate(row[dateColumn] ?? "");
+    const dueDay = date ? Number(date.slice(8, 10)) : NaN;
+    if (!title || !amount || !Number.isFinite(dueDay)) throw new Error(`固定訂閱「${title || "未命名"}」的名稱、金額或日期無法辨識。`);
+    return { title, amount, dueDay };
+  });
+  const entries = entryRows.length ? parseTransactionsCsv([headers, ...entryRows].map((row) => row.map((cell) => /[",\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell).join(",")).join("\n")) : [];
+  if (!entries.length && !subscriptions.length) throw new Error("CSV 沒有可匯入的資料。");
+  return { entries, subscriptions };
+}
+
 export function parseTransactionsCsv(source: string): CsvEntryDraft[] {
   const rows = parseRows(source);
   if (rows.length < 2) throw new Error("CSV 沒有可匯入的帳目資料。");
