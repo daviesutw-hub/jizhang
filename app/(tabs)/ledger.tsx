@@ -93,11 +93,19 @@ export default function LedgerScreen() {
     <ScreenContainer>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} stickyHeaderIndices={[1]}>
         <View style={styles.headerBlock}>
-          <PageTitle right={undoAvailable > 0 && isLoaded ? (
-            <Pressable onPress={undo} accessibilityRole="button" accessibilityLabel={`復原上一步，還可復原 ${undoAvailable} 步`} style={({ pressed }) => [styles.undoButton, pressed && styles.pressed]}>
-              <Ionicons name="arrow-undo-outline" size={16} color={palette.inkSoft} />
-              <Text style={styles.undoText}>復原</Text>
-            </Pressable>
+          <PageTitle right={isLoaded ? (
+            <View style={styles.headerActions}>
+              {undoAvailable > 0 ? (
+                <Pressable onPress={undo} accessibilityRole="button" accessibilityLabel={`復原上一步，還可復原 ${undoAvailable} 步`} style={({ pressed }) => [styles.undoButton, pressed && styles.pressed]}>
+                  <Ionicons name="arrow-undo-outline" size={16} color={palette.inkSoft} />
+                  <Text style={styles.undoText}>復原</Text>
+                </Pressable>
+              ) : null}
+              <Pressable onPress={() => setCsvImportVisible(true)} accessibilityRole="button" accessibilityLabel="匯入 CSV" style={({ pressed }) => [styles.undoButton, pressed && styles.pressed]}>
+                <Ionicons name="download-outline" size={16} color={palette.inkSoft} />
+                <Text style={styles.undoText}>匯入</Text>
+              </Pressable>
+            </View>
           ) : undefined}>帳目</PageTitle>
         </View>
 
@@ -200,6 +208,7 @@ function createStyles(palette: FinancePalette) {
     migrateButton: { marginTop: 14, minHeight: 46, borderRadius: 12, backgroundColor: palette.primary, alignItems: "center", justifyContent: "center" },
     migrateButtonText: { color: palette.primaryText, fontSize: 15, fontWeight: "600" },
     investCard: { marginHorizontal: 20, marginTop: 28 },
+    headerActions: { flexDirection: "row", gap: 8 },
     investSection: { color: palette.muted, fontSize: 13, paddingTop: 14, paddingBottom: 2 },
     investBody: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border, marginTop: 8, paddingBottom: 8 },
     investRow: { minHeight: 40, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
