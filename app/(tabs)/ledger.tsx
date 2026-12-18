@@ -75,6 +75,9 @@ export default function LedgerScreen() {
     return { ...totals, retained: totals.profit - totals.loss - totals.withdrawn };
   }, [entries]);
 
+  // 還沒有本月以前的帳目，代表舊資料尚未搬過來，才顯示匯入入口。
+  const hasHistory = useMemo(() => entries.some((entry) => monthKey(entry.date) < activeMonth), [entries, activeMonth]);
+
   const shiftMonth = (offset: number) => {
     const [year, month] = viewMonth.split("-").map(Number);
     router.setParams({ month: monthKey(new Date(year, month - 1 + offset, 1)) });
@@ -112,10 +115,10 @@ export default function LedgerScreen() {
           <Text style={styles.totalText}>支出 <Text style={styles.totalValue}>{formatMoney(monthTotals.expense)}</Text></Text>
         </View>
 
-        {isLoaded && entries.length === 0 ? (
+        {isLoaded && !hasHistory ? (
           <Card style={styles.migrateCard}>
             <Text style={styles.migrateTitle}>從舊版搬資料過來</Text>
-            <Text style={styles.migrateText}>在舊版的帳目頁按「匯出」取得 CSV，再從這裡匯入。帳本有資料後，這個區塊就會消失。</Text>
+            <Text style={styles.migrateText}>在舊版的帳目頁按「匯出」取得 CSV，再從這裡匯入。匯入舊的帳目後，這個區塊就會消失。</Text>
             <Pressable onPress={() => setCsvImportVisible(true)} style={({ pressed }) => [styles.migrateButton, pressed && styles.pressed]}>
               <Text style={styles.migrateButtonText}>匯入 CSV</Text>
             </Pressable>

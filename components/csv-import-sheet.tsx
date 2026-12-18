@@ -1,6 +1,6 @@
 import { BottomSheet } from "@/components/bottom-sheet";
 import Ionicons from "@/components/finance-icon";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Card, usePalette } from "@/components/finance-ui";
@@ -32,32 +32,20 @@ export function CsvImportSheet({ visible, entries, onClose, onImport }: Props) {
     onClose();
   };
 
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const chooseFile = () => {
     if (Platform.OS !== "web" || typeof document === "undefined") {
       setError("請在網頁版選擇 CSV 檔案。");
       return;
     }
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = ".csv,text/csv";
-    input.style.position = "fixed";
-    input.style.left = "-9999px";
-    document.body.appendChild(input);
-    let cleaned = false;
-    const cleanup = () => {
-      if (cleaned) return;
-      cleaned = true;
-      input.remove();
-      window.removeEventListener("focus", handleDialogClose);
-    };
-    const handleDialogClose = () => {
-      window.setTimeout(() => { if (!input.files?.length) cleanup(); }, 0);
-    };
-    window.addEventListener("focus", handleDialogClose, { once: true });
-    input.addEventListener("cancel", cleanup, { once: true });
-    input.onchange = async () => {
+    fileInputRef.current?.click();
+  };
+
+  // 用常駐的隱藏 input 選檔：iPhone 從檔案選擇器回來時不會因為焦點事件把選到的檔案丟掉。
+  const handleFile = async (input: HTMLInputElement) => {
+    {
       const file = input.files?.[0];
-      cleanup();
+      input.value = "";
       if (!file) return;
       setBusy(true);
       setError("");
@@ -90,7 +78,7 @@ export function CsvImportSheet({ visible, entries, onClose, onImport }: Props) {
             if (existingStockMonths.has(month)) monthlyUpdates.push(entry);
             else additions.push(entry);
           } else additions.push(entry);
-          known.add(key);
+          // 只略過帳本裡已有的帳目；同一份檔案裡金額相同的多筆（例如同一天兩筆一樣的消費）全部保留。
         });
         setPreview({ fileName: file.name, entries: additions, monthlyUpdates, skipped, total: parsed.length });
       } catch (cause) {
@@ -98,8 +86,7 @@ export function CsvImportSheet({ visible, entries, onClose, onImport }: Props) {
       } finally {
         setBusy(false);
       }
-    };
-    input.click();
+    }
   };
 
   const importCsv = () => {
@@ -119,6 +106,7 @@ export function CsvImportSheet({ visible, entries, onClose, onImport }: Props) {
 
   return (
     <BottomSheet visible={visible} onClose={close}>
+          <input ref={fileInputRef} type="file" accept=".csv,text/csv,text/comma-separated-values,application/vnd.ms-excel" style={{ display: "none" }} onChange={(event) => handleFile(event.currentTarget)} />
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.title, { color: palette.ink }]}>匯入 CSV</Text>

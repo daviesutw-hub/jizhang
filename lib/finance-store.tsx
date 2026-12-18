@@ -385,7 +385,6 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       }
       const addition = { ...draft, id: createId(draft.type) };
       next.unshift(addition);
-      known.add(transactionKey(addition));
       added += 1;
     });
     if (added > 0 || updated > 0) {
