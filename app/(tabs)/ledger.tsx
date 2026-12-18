@@ -29,13 +29,30 @@ function dayHeading(date: string) {
   return `${month} 月 ${day} 日　星期${weekdays[value.getDay()]}`;
 }
 
+function sumInvestment(list: FinanceEntry[]) {
+  const totals = list.reduce((current, entry) => {
+    const isInvestmentCategory = /(投資|股票|股市|證券|股利|股息|ETF)/i.test(entry.category);
+    const isRecordedWithdrawal = entry.type === "stock-withdrawal"
+      || (entry.type === "freelance" && isInvestmentCategory && /(提領|轉出)/i.test(entry.category));
+    const isRecordedReturn = entry.type === "stock-profit"
+      || (entry.type === "freelance" && isInvestmentCategory && !/(提領|轉出)/i.test(entry.category));
+    if (isRecordedWithdrawal) {
+      current.withdrawn += Math.abs(entry.amount);
+    } else if (isRecordedReturn) {
+      if (entry.amount > 0) current.profit += entry.amount;
+      else current.loss += Math.abs(entry.amount);
+    }
+    return current;
+  }, { profit: 0, loss: 0, withdrawn: 0 });
+  return { ...totals, retained: totals.profit - totals.loss - totals.withdrawn };
+}
+
 export default function LedgerScreen() {
   const palette = usePalette();
   const styles = useMemo(() => createStyles(palette), [palette]);
   const openEntry = useOpenEntrySheet();
   const { toast } = useFeedback();
   const [filter, setFilter] = useState<Filter>("all");
-  const [investmentOpen, setInvestmentOpen] = useState(false);
   const [csvImportVisible, setCsvImportVisible] = useState(false);
   const { entries, activeMonth, appendEntries, undoAvailable, undoLastEntryChange, isLoaded } = useFinance();
   const router = useRouter();
@@ -57,23 +74,8 @@ export default function LedgerScreen() {
     return totals;
   }, { income: 0, expense: 0 }), [monthEntries]);
 
-  const investmentTotals = useMemo(() => {
-    const totals = entries.reduce((current, entry) => {
-      const isInvestmentCategory = /(投資|股票|股市|證券|股利|股息|ETF)/i.test(entry.category);
-      const isRecordedWithdrawal = entry.type === "stock-withdrawal"
-        || (entry.type === "freelance" && isInvestmentCategory && /(提領|轉出)/i.test(entry.category));
-      const isRecordedReturn = entry.type === "stock-profit"
-        || (entry.type === "freelance" && isInvestmentCategory && !/(提領|轉出)/i.test(entry.category));
-      if (isRecordedWithdrawal) {
-        current.withdrawn += Math.abs(entry.amount);
-      } else if (isRecordedReturn) {
-        if (entry.amount > 0) current.profit += entry.amount;
-        else current.loss += Math.abs(entry.amount);
-      }
-      return current;
-    }, { profit: 0, loss: 0, withdrawn: 0 });
-    return { ...totals, retained: totals.profit - totals.loss - totals.withdrawn };
-  }, [entries]);
+  const investmentTotals = useMemo(() => sumInvestment(entries), [entries]);
+  const monthInvestment = useMemo(() => sumInvestment(monthEntries), [monthEntries]);
 
   // 還沒有本月以前的帳目，代表舊資料尚未搬過來，才顯示匯入入口。
   const hasHistory = useMemo(() => entries.some((entry) => monthKey(entry.date) < activeMonth), [entries, activeMonth]);
@@ -142,27 +144,31 @@ export default function LedgerScreen() {
 
         {entries.length > 0 ? (
           <Card style={styles.investCard}>
-            <Pressable onPress={() => setInvestmentOpen((open) => !open)} accessibilityRole="button" accessibilityState={{ expanded: investmentOpen }} style={styles.investHeader}>
-              <Text style={styles.investTitle}>投資累計</Text>
-              <Text style={[styles.investRetained, tabularNums, { color: investmentTotals.retained < 0 ? palette.rose : palette.ink }]}>{formatMoney(investmentTotals.retained)}</Text>
-              <View style={{ transform: [{ rotate: investmentOpen ? "180deg" : "0deg" }] }}><Ionicons name="chevron-down" size={18} color={palette.muted} /></View>
-            </Pressable>
-            {investmentOpen ? (
-              <View style={styles.investBody}>
-                {[
-                  { label: "累計獲利", value: investmentTotals.profit, color: palette.teal },
-                  { label: "累計虧損", value: -investmentTotals.loss, color: palette.rose },
-                  { label: "累計已提領", value: investmentTotals.withdrawn, color: palette.ink },
-                  { label: "損益留存", value: investmentTotals.retained, color: investmentTotals.retained < 0 ? palette.rose : palette.ink },
-                ].map((row) => (
-                  <View key={row.label} style={styles.investRow}>
-                    <Text style={styles.investLabel}>{row.label}</Text>
-                    <Text style={[styles.investValue, tabularNums, { color: row.color }]}>{formatMoney(row.value)}</Text>
-                  </View>
-                ))}
-                <Text style={styles.investNote}>留存＝獲利－虧損－已提領。自第一筆紀錄起累計，不含本金。</Text>
+            <Text style={styles.investSection}>{Number(viewMonth.slice(5))} 月投資</Text>
+            {[
+              { label: "本月損益", value: monthInvestment.profit - monthInvestment.loss },
+              { label: "本月提領", value: monthInvestment.withdrawn, plain: true },
+            ].map((row) => (
+              <View key={row.label} style={styles.investRow}>
+                <Text style={styles.investLabel}>{row.label}</Text>
+                <Text style={[styles.investValue, tabularNums, { color: row.plain || row.value === 0 ? palette.ink : row.value < 0 ? palette.rose : palette.teal }]}>{formatMoney(row.value)}</Text>
               </View>
-            ) : null}
+            ))}
+            <View style={styles.investBody}>
+              <Text style={styles.investSection}>累計</Text>
+              {[
+                { label: "累計獲利", value: investmentTotals.profit, color: palette.teal },
+                { label: "累計虧損", value: -investmentTotals.loss, color: palette.rose },
+                { label: "累計已提領", value: investmentTotals.withdrawn, color: palette.ink },
+                { label: "損益留存", value: investmentTotals.retained, color: investmentTotals.retained < 0 ? palette.rose : palette.ink },
+              ].map((row) => (
+                <View key={row.label} style={styles.investRow}>
+                  <Text style={styles.investLabel}>{row.label}</Text>
+                  <Text style={[styles.investValue, tabularNums, { color: row.color }]}>{formatMoney(row.value)}</Text>
+                </View>
+              ))}
+              <Text style={styles.investNote}>留存＝獲利－虧損－已提領。自第一筆紀錄起累計，不含本金。</Text>
+            </View>
           </Card>
         ) : null}
       </ScrollView>
@@ -194,10 +200,8 @@ function createStyles(palette: FinancePalette) {
     migrateButton: { marginTop: 14, minHeight: 46, borderRadius: 12, backgroundColor: palette.primary, alignItems: "center", justifyContent: "center" },
     migrateButtonText: { color: palette.primaryText, fontSize: 15, fontWeight: "600" },
     investCard: { marginHorizontal: 20, marginTop: 28 },
-    investHeader: { minHeight: 54, flexDirection: "row", alignItems: "center", gap: 10 },
-    investTitle: { flex: 1, color: palette.inkSoft, fontSize: 15 },
-    investRetained: { fontFamily: fonts.serif, fontSize: 16, fontWeight: "600" },
-    investBody: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border, paddingVertical: 8 },
+    investSection: { color: palette.muted, fontSize: 13, paddingTop: 14, paddingBottom: 2 },
+    investBody: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border, marginTop: 8, paddingBottom: 8 },
     investRow: { minHeight: 40, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
     investLabel: { color: palette.inkSoft, fontSize: 15 },
     investValue: { fontFamily: fonts.serif, fontSize: 16, fontWeight: "600" },
