@@ -1,5 +1,5 @@
 import Ionicons from "@/components/finance-icon";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { BottomSheet } from "@/components/bottom-sheet";
@@ -8,6 +8,7 @@ import { CalendarDatePicker } from "@/components/calendar-date-picker";
 import { CustomCalculator } from "@/components/custom-calculator";
 import { useFeedback } from "@/components/feedback";
 import { fonts, formatMoney, Segmented, tabularNums, type FinancePalette, usePalette } from "@/components/finance-ui";
+import { guessCategory, isStandalone, prefillFromText, type EntryPrefill } from "@/lib/apple-pay";
 import { entryMeta, monthKey, type EntryType, type FinanceEntry } from "@/lib/finance-data";
 import { useFinance, type EntryDraft } from "@/lib/finance-store";
 
@@ -16,6 +17,8 @@ type QuickEntrySheetProps = {
   onClose: () => void;
   onSave: (entry: EntryDraft) => void;
   entry?: FinanceEntry;
+  /** 新增時預先填入（Apple Pay 捷徑帶進來的金額、店名）。 */
+  prefill?: EntryPrefill;
 };
 
 const weekdays = ["日", "一", "二", "三", "四", "五", "六"];
@@ -45,7 +48,7 @@ function dateLabel(value: string) {
   return `${prefix}${month} 月 ${day} 日 星期${weekdays[date.getDay()]}`;
 }
 
-export function QuickEntrySheet({ visible, onClose, onSave, entry }: QuickEntrySheetProps) {
+export function QuickEntrySheet({ visible, onClose, onSave, entry, prefill }: QuickEntrySheetProps) {
   const palette = usePalette();
   const { entries, deleteEntry } = useFinance();
   const { toast, confirm } = useFeedback();
@@ -58,6 +61,9 @@ export function QuickEntrySheet({ visible, onClose, onSave, entry }: QuickEntryS
   const [date, setDate] = useState(todayDateValue());
   const [calculatorVisible, setCalculatorVisible] = useState(false);
   const [datePickerVisible, setDatePickerVisible] = useState(false);
+  const [prefillSource, setPrefillSource] = useState<EntryPrefill["source"]>();
+  const entriesRef = useRef(entries);
+  entriesRef.current = entries;
   const existingMonthlyStockProfit = !isEditing && type === "stock-profit"
     ? entries.find((item) => item.type === "stock-profit" && monthKey(item.date) === monthKey(date))
     : undefined;
@@ -70,16 +76,41 @@ export function QuickEntrySheet({ visible, onClose, onSave, entry }: QuickEntryS
       setTitle(entry.title === entry.category ? "" : entry.title);
       setAmount(String(entry.amount));
       setDate(entry.date);
+      setPrefillSource(undefined);
     } else {
       setType("expense");
-      setCategory(entryMeta.expense.defaultCategory);
-      setTitle("");
-      setAmount("");
+      applyPrefill(prefill);
       setDate(todayDateValue());
     }
     setCalculatorVisible(false);
     setDatePickerVisible(false);
-  }, [entry, visible]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entry, visible, prefill]);
+
+  function applyPrefill(next?: EntryPrefill) {
+    const name = next?.title?.trim() ?? "";
+    setTitle(name);
+    setAmount(next?.amount ? String(next.amount) : "");
+    setCategory(next?.category || guessCategory(name, entriesRef.current) || entryMeta.expense.defaultCategory);
+    setPrefillSource(next?.source);
+  }
+
+  const pasteFromClipboard = async () => {
+    let text = "";
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      toast("無法讀取剪貼簿");
+      return;
+    }
+    const parsed = prefillFromText(text);
+    if (!parsed) {
+      toast("剪貼簿裡沒有金額");
+      return;
+    }
+    setType("expense");
+    applyPrefill(parsed);
+  };
 
   const blurInputs = () => {
     if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -152,6 +183,24 @@ export function QuickEntrySheet({ visible, onClose, onSave, entry }: QuickEntryS
                   <Text style={styles.title}>{isEditing ? "編輯帳目" : "記一筆"}</Text>
                   <View style={styles.headerButton} />
                 </View>
+
+                {!isEditing ? (
+                  prefillSource ? (
+                    <View style={styles.prefillNote}>
+                      <Ionicons name="card-outline" size={16} color={palette.inkSoft} />
+                      <Text style={styles.prefillText}>
+                        {prefillSource === "link" && !isStandalone()
+                          ? "這頁開在 Safari，資料跟主畫面的記帳 App 不互通。請改用剪貼簿方式，詳見設定說明。"
+                          : "已帶入 Apple Pay 交易，確認後按儲存。"}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Pressable onPress={pasteFromClipboard} accessibilityRole="button" style={({ pressed }) => [styles.pasteButton, pressed && styles.pressed]}>
+                      <Ionicons name="clipboard-outline" size={16} color={palette.inkSoft} />
+                      <Text style={styles.pasteText}>貼上 Apple Pay 交易</Text>
+                    </Pressable>
+                  )
+                ) : null}
 
                 <Segmented
                   options={typeOptions}
@@ -267,5 +316,9 @@ function createStyles(palette: FinancePalette) {
     deleteButton: { minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 8 },
     deleteText: { color: palette.rose, fontSize: 15 },
     pressed: { opacity: 0.7 },
+    pasteButton: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 14, borderRadius: 99, borderWidth: 1, borderColor: palette.border, marginBottom: 12 },
+    pasteText: { color: palette.inkSoft, fontSize: 14 },
+    prefillNote: { flexDirection: "row", alignItems: "flex-start", gap: 8, backgroundColor: palette.card, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 12 },
+    prefillText: { flex: 1, color: palette.inkSoft, fontSize: 13, lineHeight: 19 },
   });
 }

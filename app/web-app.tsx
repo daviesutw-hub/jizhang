@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import Ionicons from "@/components/finance-icon";
@@ -10,6 +10,7 @@ import LedgerScreen from "@/app/(tabs)/ledger";
 import PlanScreen from "@/app/(tabs)/plan";
 import ReportsScreen from "@/app/(tabs)/reports";
 import OAuthCallback from "@/app/oauth/callback";
+import { prefillFromParams, type EntryPrefill } from "@/lib/apple-pay";
 import { EntrySheetContext } from "@/lib/entry-sheet";
 import type { FinanceEntry } from "@/lib/finance-data";
 import { useFinance } from "@/lib/finance-store";
@@ -43,14 +44,29 @@ function AppShell() {
   const styles = useMemo(() => createStyles(palette, extras.tabBar), [palette, extras.tabBar]);
   const [sheetVisible, setSheetVisible] = useState(false);
   const [editingEntry, setEditingEntry] = useState<FinanceEntry | null>(null);
+  const [prefill, setPrefill] = useState<EntryPrefill | undefined>();
+
+  // Apple Pay 捷徑：網址帶 ?add=1&amount=…&merchant=… 時直接打開「記一筆」並預填，再把參數從網址拿掉。
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const next = prefillFromParams(url.searchParams);
+    if (!next) return;
+    ["add", "amount", "merchant", "title", "name", "category"].forEach((key) => url.searchParams.delete(key));
+    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+    setEditingEntry(null);
+    setPrefill(next);
+    setSheetVisible(true);
+  }, []);
 
   const openEntry = useCallback((entry?: FinanceEntry) => {
     setEditingEntry(entry ?? null);
+    setPrefill(undefined);
     setSheetVisible(true);
   }, []);
   const closeSheet = useCallback(() => {
     setSheetVisible(false);
     setEditingEntry(null);
+    setPrefill(undefined);
   }, []);
 
   if (pathname === "/oauth/callback") return <OAuthCallback />;
@@ -101,6 +117,7 @@ function AppShell() {
       <QuickEntrySheet
         visible={sheetVisible}
         entry={editingEntry ?? undefined}
+        prefill={prefill}
         onClose={closeSheet}
         onSave={(draft) => {
           if (editingEntry) updateEntry(editingEntry.id, draft);
