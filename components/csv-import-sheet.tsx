@@ -3,7 +3,9 @@ import Ionicons from "@/components/finance-icon";
 import { useRef, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { useFeedback } from "@/components/feedback";
 import { Card, usePalette } from "@/components/finance-ui";
+import { looksLikeFullBackup, parseFullBackup, serializeFullBackup, type FullBackup } from "@/lib/full-backup";
 import { monthKey } from "@/lib/finance-data";
 import { parseCsvBundle, transactionKey, type CsvEntryDraft, type CsvSubscriptionDraft } from "@/lib/transactions-csv";
 import { useFinance } from "@/lib/finance-store";
@@ -21,7 +23,9 @@ type Props = {
 
 export function CsvImportSheet({ visible, entries, onClose, onImport }: Props) {
   const palette = usePalette();
-  const { subscriptions: existingSubscriptions, addSubscription } = useFinance();
+  const { subscriptions: existingSubscriptions, installments, settlements, billingOccurrences, storageWarning, addSubscription, replaceWithBackup } = useFinance();
+  const { confirm } = useFeedback();
+  const [restore, setRestore] = useState<{ fileName: string; data: FullBackup } | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -29,15 +33,72 @@ export function CsvImportSheet({ visible, entries, onClose, onImport }: Props) {
 
   const close = () => {
     setPreview(null);
+    setRestore(null);
     setError("");
     setSuccess("");
     onClose();
   };
 
+  const isEmpty = entries.length === 0 && existingSubscriptions.length === 0 && installments.length === 0;
+  const saveBackup = async () => {
+    setError("");
+    setSuccess("");
+    // 帳本沒有完整讀出來時，備份會缺資料，所以不讓它看起來像成功。
+    if (storageWarning) {
+      setError("帳本目前有部分資料無法讀取或保存，現在備份會不完整。請先不要刪除這個 App。");
+      return;
+    }
+    const now = new Date();
+    const stamp = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, "0")).join("-");
+    const content = serializeFullBackup({ entries, installments, subscriptions: existingSubscriptions, settlements, billingOccurrences }, now);
+    const file = new File([content], `記帳備份_${stamp}.txt`, { type: "text/plain" });
+    const summary = `${entries.length} 筆帳目、${existingSubscriptions.length} 項訂閱、${installments.length} 項分期`;
+    // 主畫面 App 沒有下載列，優先用 iPhone 的分享選單「儲存到檔案」。
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+        setSuccess(`備份內容：${summary}。請到「檔案」確認備份檔已經存好。`);
+        return;
+      } catch (cause) {
+        if (cause instanceof DOMException && cause.name === "AbortError") return;
+      }
+    }
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = file.name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    setSuccess(`備份內容：${summary}。請確認備份檔已經存好。`);
+  };
+
+  const restoreBackup = async () => {
+    if (!restore || busy) return;
+    if (!isEmpty && !(await confirm({
+      title: "用備份取代目前帳本？",
+      message: `這裡現有的 ${entries.length} 筆帳目、${existingSubscriptions.length} 項訂閱和 ${installments.length} 項分期會被換掉，無法復原。`,
+      confirmLabel: "取代",
+      destructive: true,
+    }))) return;
+    setBusy(true);
+    setError("");
+    try {
+      await replaceWithBackup(restore.data);
+      setSuccess(`已還原 ${restore.data.entries.length} 筆帳目、${restore.data.subscriptions.length} 項訂閱、${restore.data.installments.length} 項分期。`);
+      setRestore(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "還原失敗。");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const chooseFile = () => {
     if (Platform.OS !== "web" || typeof document === "undefined") {
-      setError("請在網頁版選擇 CSV 檔案。");
+      setError("請在網頁版選擇檔案。");
       return;
     }
     fileInputRef.current?.click();
@@ -53,9 +114,15 @@ export function CsvImportSheet({ visible, entries, onClose, onImport }: Props) {
       setError("");
       setSuccess("");
       setPreview(null);
+      setRestore(null);
       try {
-        if (file.size > 10 * 1024 * 1024) throw new Error("CSV 檔案超過 10 MB。");
-        const bundle = parseCsvBundle(await file.text());
+        if (file.size > 10 * 1024 * 1024) throw new Error("檔案超過 10 MB。");
+        const source = await file.text();
+        if (looksLikeFullBackup(source)) {
+          setRestore({ fileName: file.name, data: parseFullBackup(source) });
+          return;
+        }
+        const bundle = parseCsvBundle(source);
         const parsed = bundle.entries;
         const knownTitles = new Set(existingSubscriptions.map((item) => item.title.trim().toLocaleLowerCase()));
         const newSubscriptions = bundle.subscriptions.filter((item) => !knownTitles.has(item.title.toLocaleLowerCase()));
@@ -87,7 +154,7 @@ export function CsvImportSheet({ visible, entries, onClose, onImport }: Props) {
         });
         setPreview({ fileName: file.name, entries: additions, monthlyUpdates, skipped, total: parsed.length, subscriptions: newSubscriptions });
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : "無法讀取這份 CSV 檔案。");
+        setError(cause instanceof Error ? cause.message : "無法讀取這份檔案。");
       } finally {
         setBusy(false);
       }
@@ -117,23 +184,38 @@ export function CsvImportSheet({ visible, entries, onClose, onImport }: Props) {
 
   return (
     <BottomSheet visible={visible} onClose={close}>
-          <input ref={fileInputRef} type="file" accept=".csv,text/csv,text/comma-separated-values,application/vnd.ms-excel" style={{ display: "none" }} onChange={(event) => handleFile(event.currentTarget)} />
+          <input ref={fileInputRef} type="file" accept=".txt,.json,.csv,text/plain,application/json,text/csv,text/comma-separated-values,application/vnd.ms-excel" style={{ display: "none" }} onChange={(event) => handleFile(event.currentTarget)} />
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.title, { color: palette.ink }]}>匯入 CSV</Text>
+              <Text style={[styles.title, { color: palette.ink }]}>備份與匯入</Text>
             </View>
             <Pressable onPress={close} style={[styles.close, { backgroundColor: palette.neutralSurface }]} accessibilityLabel="關閉">
               <Ionicons name="close" size={19} color={palette.ink} />
             </Pressable>
           </View>
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-            <Text style={[styles.description, { color: palette.inkSoft }]}>選擇舊版匯出的 CSV（日期、類型、分類、帳目名稱、金額、備註）。資料只在此裝置處理，匯入不會覆蓋帳本；完全相同的帳目會跳過。同月已有投資損益時，只更新原紀錄金額。</Text>
+            {!isEmpty ? <>
+              <Text style={[styles.description, { color: palette.inkSoft }]}>把全部帳目、固定支出和分期存成一個檔案。</Text>
+              <Pressable onPress={saveBackup} disabled={busy} accessibilityRole="button" style={[styles.confirm, { backgroundColor: palette.primary }]}>
+                <Text style={[styles.confirmText, { color: palette.primaryText }]}>備份帳本</Text>
+              </Pressable>
+            </> : null}
+            <Text style={[styles.description, { color: palette.inkSoft }]}>選備份檔會還原整本帳；選 CSV 會加進目前帳本，相同的帳目會跳過。</Text>
             <Pressable onPress={chooseFile} disabled={busy} style={[styles.chooseButton, { backgroundColor: palette.goldSurface, borderColor: palette.goldBorder }]}>
               {busy ? <ActivityIndicator color={palette.ink} /> : <Ionicons name="document-attach-outline" size={18} color={palette.ink} />}
-              <Text style={[styles.chooseText, { color: palette.ink }]}>{preview ? "重新選擇 CSV" : "選擇 CSV 檔案"}</Text>
+              <Text style={[styles.chooseText, { color: palette.ink }]}>{preview || restore ? "重新選擇檔案" : "選擇備份檔或 CSV"}</Text>
             </Pressable>
             {error ? <Text style={[styles.error, { color: palette.errorText }]}>{error}</Text> : null}
             {success ? <Card style={styles.notice}><Text style={[styles.noticeText, { color: palette.teal }]}>{success}</Text></Card> : null}
+            {restore ? <>
+              <Card style={styles.preview}>
+                <Text style={[styles.fileName, { color: palette.ink }]}>{restore.fileName}</Text>
+                <Text style={[styles.previewText, { color: palette.inkSoft }]}>{`${restore.data.entries.length} 筆帳目 · ${restore.data.subscriptions.length} 項訂閱 · ${restore.data.installments.length} 項分期`}</Text>
+              </Card>
+              <Pressable onPress={restoreBackup} disabled={busy} accessibilityRole="button" style={[styles.confirm, { backgroundColor: palette.primary }, busy && styles.disabled]}>
+                <Text style={[styles.confirmText, { color: palette.primaryText }]}>還原這份備份</Text>
+              </Pressable>
+            </> : null}
             {preview ? <>
               <Card style={styles.preview}>
                 <Text style={[styles.fileName, { color: palette.ink }]}>{preview.fileName}</Text>

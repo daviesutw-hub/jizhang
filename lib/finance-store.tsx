@@ -2,7 +2,7 @@ import { browserStorage as AsyncStorage } from "@/lib/browser-storage";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { entryMeta, installments as defaultInstallments, monthKey, monthLabel, recentMonthKeys, seedEntries, subscriptions as defaultSubscriptions, type EntryType, type FinanceEntry, type Installment, type Subscription } from "@/lib/finance-data";
-import type { BackupImport } from "@/lib/backup-import";
+import type { FullBackup, Settlement } from "@/lib/full-backup";
 import { transactionKey } from "@/lib/transactions-csv";
 import { pushUndoSnapshot, takeLastUndoSnapshot } from "@/lib/undo-history";
 
@@ -11,7 +11,6 @@ type InstallmentDraft = Omit<Installment, "id">;
 type SubscriptionDraft = Omit<Subscription, "id">;
 type EntryUndoSnapshot = { entries: FinanceEntry[]; installments: Installment[] };
 type MonthlyPoint = { month: string; income: number; expense: number };
-type Settlement = { month: string; closedAt: string; entries: number; income: number; expense: number };
 
 type FinanceSummary = {
   freelanceIncome: number;
@@ -52,7 +51,8 @@ type FinanceContextValue = {
   addSubscription: (item: SubscriptionDraft) => void;
   updateSubscription: (id: string, item: SubscriptionDraft) => void;
   deleteSubscription: (id: string) => void;
-  replaceWithBackup: (backup: BackupImport) => Promise<void>;
+  billingOccurrences: string[];
+  replaceWithBackup: (backup: FullBackup) => Promise<void>;
 };
 
 const ENTRIES_KEY = "zhangxu.entries.v2";
@@ -418,13 +418,13 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const addSubscription = (item: SubscriptionDraft) => setSubscriptionItems((current) => [...current, { ...item, id: createId("subscription") }]);
   const updateSubscription = (id: string, item: SubscriptionDraft) => setSubscriptionItems((current) => current.map((entry) => entry.id === id ? { ...item, id } : entry));
   const deleteSubscription = (id: string) => setSubscriptionItems((current) => current.filter((entry) => entry.id !== id));
-  const replaceWithBackup = async (backup: BackupImport) => {
+  const replaceWithBackup = async (backup: FullBackup) => {
     const replacements: [string, string][] = [
       [ENTRIES_KEY, JSON.stringify(backup.entries)],
-      [SETTLEMENTS_KEY, JSON.stringify([])],
+      [SETTLEMENTS_KEY, JSON.stringify(backup.settlements)],
       [INSTALLMENTS_KEY, JSON.stringify(backup.installments)],
       [SUBSCRIPTIONS_KEY, JSON.stringify(backup.subscriptions)],
-      [BILLING_OCCURRENCES_KEY, JSON.stringify([])],
+      [BILLING_OCCURRENCES_KEY, JSON.stringify(backup.billingOccurrences)],
       [INCOME_CATEGORY_MIGRATION_KEY, "done"],
     ];
     let previous: (string | null)[];
@@ -459,13 +459,13 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       throw new Error("匯入失敗，已回復原本帳本資料，請稍後再試。");
     }
     blockedStorageKeysRef.current.clear();
-    handledBillingRef.current.clear();
+    handledBillingRef.current = new Set(backup.billingOccurrences);
     setStorageWarning("");
     setEntries(backup.entries);
-    setSettlements([]);
+    setSettlements(backup.settlements);
     setInstallmentItems(backup.installments);
     setSubscriptionItems(backup.subscriptions);
-    setBillingOccurrences([]);
+    setBillingOccurrences(backup.billingOccurrences);
     undoHistoryRef.current = [];
     setUndoAvailable(0);
   };
@@ -501,8 +501,9 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     addSubscription,
     updateSubscription,
     deleteSubscription,
+    billingOccurrences,
     replaceWithBackup,
-  }), [activeEntries, activeMonth, addEntry, appendEntries, automaticCloseMessage, deleteEntry, entries, isLoaded, installmentItems, monthProgress, monthlySeries, replaceWithBackup, settlements, storageWarning, subscriptionItems, summary, undoAvailable, undoLastEntryChange, updateEntry]);
+  }), [activeEntries, activeMonth, addEntry, appendEntries, automaticCloseMessage, billingOccurrences, deleteEntry, entries, isLoaded, installmentItems, monthProgress, monthlySeries, replaceWithBackup, settlements, storageWarning, subscriptionItems, summary, undoAvailable, undoLastEntryChange, updateEntry]);
 
   return <FinanceContext.Provider value={value}>{children}</FinanceContext.Provider>;
 }

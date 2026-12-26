@@ -101,9 +101,9 @@ export default function LedgerScreen() {
                   <Text style={styles.undoText}>復原</Text>
                 </Pressable>
               ) : null}
-              <Pressable onPress={() => setCsvImportVisible(true)} accessibilityRole="button" accessibilityLabel="匯入 CSV" style={({ pressed }) => [styles.undoButton, pressed && styles.pressed]}>
+              <Pressable onPress={() => setCsvImportVisible(true)} accessibilityRole="button" accessibilityLabel="備份與匯入" style={({ pressed }) => [styles.undoButton, pressed && styles.pressed]}>
                 <Ionicons name="download-outline" size={16} color={palette.inkSoft} />
-                <Text style={styles.undoText}>匯入</Text>
+                <Text style={styles.undoText}>備份・匯入</Text>
               </Pressable>
             </View>
           ) : undefined}>帳目</PageTitle>
@@ -128,9 +128,9 @@ export default function LedgerScreen() {
         {isLoaded && (!hasHistory || (subscriptions.length === 0 && installments.length === 0)) ? (
           <Card style={styles.migrateCard}>
             <Text style={styles.migrateTitle}>從舊版搬資料過來</Text>
-            <Text style={styles.migrateText}>舊帳目和固定支出都可以用 CSV 從這裡匯入。兩樣都有資料後，這個區塊就會消失。</Text>
+            <Text style={styles.migrateText}>備份檔或 CSV 都可以從這裡放進來。帳目和固定支出都有資料後，這個區塊就會消失。</Text>
             <Pressable onPress={() => setCsvImportVisible(true)} style={({ pressed }) => [styles.migrateButton, pressed && styles.pressed]}>
-              <Text style={styles.migrateButtonText}>匯入 CSV</Text>
+              <Text style={styles.migrateButtonText}>選擇檔案</Text>
             </Pressable>
           </Card>
         ) : null}
